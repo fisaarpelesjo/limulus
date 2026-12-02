@@ -32,6 +32,8 @@ def _assert_progressao():
     assert ods_ops.days_between("2026-09-21", "2026-10-06") == 15
     assert ods_ops.suggest_next_weight(81, 8, 8, 8, "Levantamento Terra Romeno", 15) == 77
     assert ods_ops.suggest_next_weight(81, 8, 8, 8, "Levantamento Terra Romeno", 9) == 83
+    assert ods_ops.suggest_next_weight(81, 8, 8, 8, "Levantamento Terra Romeno", 13) == 83
+    assert ods_ops.suggest_next_weight(81, 8, 8, 8, "Levantamento Terra Romeno", 14) == 77
     assert ods_ops.suggest_next_weight(61, 9, 5, 8, "Supino reto (barra)", 15) == 51
     assert ods_ops.suggest_next_weight(13, 9, 12, 12, "Rosca inversa (barra)", 15) == 11
     # Pausa longa (21+ dias): 68% da carga convertida, arredondada em anilhas.
@@ -239,7 +241,7 @@ def main():
             assert len(plan_a["exercises"]) == len(active_exercises)
             assert plan_a["exercises"][0] == {
                 "name": "Supino reto (barra)",
-                "sets": 3,
+                "sets": 4,
                 "reps": 12,
             }
             assert plan_a["exercises"][-1] == {
@@ -247,6 +249,19 @@ def main():
                 "sets": 3,
                 "reps": 15,
             }
+            # O banco migrado tem os mesmos planos do codigo e so um exercicio de
+            # perna por treino; o agachamento e sempre o Zercher.
+            assert [p["name"] for p in db_ops.list_training_plans()] == ["A", "B", "Forca"] or \
+                [p["name"] for p in db_ops.list_training_plans()] == ["A", "B"]
+            for nome, exercicios in db_ops.WEEKLY_PLANS.items():
+                db_ops.set_active_training_plan(nome)
+                assert db_ops.get_active_training_plan()["exercises"] == exercicios
+                pernas = [
+                    ex["name"] for ex in exercicios
+                    if "Agachamento" in ex["name"] or "Terra" in ex["name"]
+                ]
+                assert pernas == [{"A": "Agachamento Zercher", "B": "Levantamento Terra Romeno"}[nome]]
+            db_ops.set_active_training_plan("A")
             # Cada exercicio repete as mesmas series e reps em todos os dias,
             # para a progressao por RPE nao virar conversao por repeticoes.
             prescricoes = {}

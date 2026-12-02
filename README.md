@@ -25,7 +25,7 @@ comandos fica em [`docs/comandos.md`](docs/comandos.md).
   `temp/dashboard-treino.html`.
 - Backup/exportacao/restauracao: [`gerenciar_dados.py`](gerenciar_dados.py).
 - Extracao de frames: [`gerar_frames.py`](gerar_frames.py).
-- Schema SQLite atual: `SCHEMA_VERSION = 16`, em
+- Schema SQLite atual: `SCHEMA_VERSION = 17`, em
   [`limulus/db_ops.py`](limulus/db_ops.py).
 - Fonte da verdade do treino: SQLite, especialmente `training_plans` e
   `training_plan_exercises`.
@@ -281,7 +281,7 @@ Registro numerico:
 4. Soma a barra, dobra o peso do lado e atualiza `training_logs.weight` e
    `training_logs.rpe`.
 5. Envia o proximo exercicio ou, no ultimo, `Treino feito`. Se a sessao era do
-   plano ativo de `A` a `E`, o plano seguinte passa a ser o ativo.
+   plano ativo `A` ou `B`, o outro passa a ser o ativo.
 
 `/desfazer` encontra o ultimo log preenchido da sessao ativa e limpa `weight` e
 `rpe`.
@@ -315,7 +315,7 @@ convertida pelo 1RM estimado (Epley: `1RM = peso x (1 + reps/30)`) e arredondada
 para baixo em anilhas de 2 kg acima da barra, ignorando o delta de RPE nessa
 sessao. Exemplo: 61 kg x5 vira 49 kg para 3x12.
 
-Retorno apos pausa: se o exercicio esta parado ha 10 dias ou mais
+Retorno apos pausa: se o exercicio esta parado ha 14 dias ou mais
 (`RETURN_AFTER_DAYS`), o alvo volta com a ultima carga menos 4 kg
 (`RETURN_REDUCTION_KG`), sem somar a progressao por RPE e sem ficar abaixo da
 barra. Com 21 dias ou mais (`RETURN_LONG_AFTER_DAYS`), o alvo vira 68%
@@ -352,53 +352,38 @@ O treino ativo vem de `training_plan_exercises`, ligado ao plano ativo em
 `training_plans`. `DEFAULT_EXERCISES` define o seed para bancos novos, mas o
 SQLite permanece a fonte da verdade em runtime.
 
-Planos atuais (schema 15), divisao de segunda a sexta com cerca de 32-37 min
-por sessao, foco em emagrecimento e definicao. O agachamento e o Zercher, sem
-barra atras da nuca:
+Dois treinos de corpo inteiro (schema 17) que alternam a cada sessao, para 2 a 3
+treinos por semana, com cerca de 55 min cada. Foco em hipertrofia de peito,
+costas, ombros e bracos, com um so exercicio de perna por treino. O agachamento e
+sempre o Zercher:
 
 ```text
-Plano A (segunda, empurrar)
-1. Supino reto (barra)                      3x12
-2. Supino inclinado (barra)                 3x12
-3. Desenvolvimento (barra em pé)            3x12
-4. Elevação lateral                         4x15
-5. Tríceps testa                            3x15
+Plano A
+1. Supino reto (barra)                      4x12
+2. Remada curvada (barra)                   4x12
+3. Agachamento Zercher                      3x12
+4. Desenvolvimento (barra em pé)            3x12
+5. Elevação lateral                         3x15
+6. Rosca direta                             3x15
+7. Tríceps testa                            3x15
 
-Plano B (terca, puxar)
-1. Remada curvada (barra)                   3x12
-2. Remada curvada alta no peito (barra)     3x15
-3. Pullover (barra)                         3x15
-4. Rosca direta                             3x15
-5. Rosca inversa (barra)                    3x15
-
-Plano C (quarta, inferior)
-1. Agachamento Zercher                      3x12
-2. Levantamento Terra Romeno                3x12
-3. Agachamento sumô com barra à frente      3x12
-4. Rosca de punho atrás das costas (barra)  3x15
-
-Plano D (quinta, empurrar)
-1. Supino inclinado (barra)                 3x12
-2. Supino reto (barra)                      3x12
-3. Desenvolvimento (barra em pé)            3x12
-4. Elevação lateral                         4x15
-5. Tríceps testa                            3x15
-
-Plano E (sexta, puxar)
-1. Remada apoiada no banco (barras 40 cm)    3x12
-2. Pullover (barra)                         3x15
+Plano B
+1. Supino inclinado (barra)                 4x12
+2. Remada apoiada no banco (barras 40 cm)   4x12
 3. Levantamento Terra Romeno                3x12
-4. Crucifixo invertido apoiado (barras 40 cm)  3x15
-5. Rosca direta                             3x15
+4. Pullover (barra)                         3x15
+5. Elevação lateral                         3x15
+6. Rosca direta                             3x15
+7. Tríceps testa                            3x15
 ```
 
 Cada exercicio usa as mesmas series e repeticoes em todos os dias em que
 aparece; reps diferentes fariam a carga ser convertida por repeticoes a cada
 sessao, sem aplicar a progressao por RPE.
 
-`DEFAULT_EXERCISES` e o plano A e `WEEKLY_PLANS` guarda os planos A a E. Ao
-concluir uma sessao do plano ativo, `db_ops._alternar_plano()` ativa o seguinte
-(`PLAN_ROTATION`: A, B, C, D, E e volta para A). A rotacao segue as sessoes
+`DEFAULT_EXERCISES` e o plano A e `WEEKLY_PLANS` guarda os planos A e B. Ao
+concluir uma sessao do plano ativo, `db_ops._alternar_plano()` ativa o outro
+(`PLAN_ROTATION`). A rotacao segue as sessoes
 concluidas, nao o dia da semana, entao um dia perdido nao pula treino. O antigo plano `A` de 11 exercicios com foco em forca virou
 `Forca`, fica inativo e pode ser selecionado com `/plano Forca`; ele nao entra
 na rotacao. `/plano NOME` continua trocando manualmente.
@@ -476,7 +461,7 @@ O banco fica em `data/limulus.db`. O schema e migrado por
 6. semeia grupos musculares padrao;
 7. semeia o plano de treino padrao quando necessario.
 
-Versao atual: `SCHEMA_VERSION = 16`.
+Versao atual: `SCHEMA_VERSION = 17`.
 
 Tabelas principais:
 
@@ -554,10 +539,11 @@ Resumo das versoes:
 14  Renomeia o plano A antigo para Forca e cria os planos A e B de hipertrofia
 15  Cria os planos C, D e E e refaz A a E (segunda a sexta, Zercher)
 16  Cria jogo_estado, jogo_compras e jogo_pausas (jogo removido; sem uso)
+17  Troca os planos A a E por dois treinos de corpo inteiro, A e B
 ```
 
 Mudancas de catalogo que precisam valer para bancos novos devem atualizar
-`DEFAULT_EXERCISES` (plano A) ou `WEEKLY_PLANS` (planos A a E). Mudancas que precisam afetar bancos existentes devem virar
+`DEFAULT_EXERCISES` (plano A) ou `WEEKLY_PLANS` (planos A e B). Mudancas que precisam afetar bancos existentes devem virar
 migracao.
 
 ## Dashboard

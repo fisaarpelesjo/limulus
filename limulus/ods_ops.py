@@ -133,7 +133,9 @@ PLATE_STEP_KG = 2.0
 
 # Retorno apos pausa: exercicio parado ha RETURN_AFTER_DAYS dias ou mais volta
 # com a ultima carga menos RETURN_REDUCTION_KG, sem somar a progressao por RPE.
-RETURN_AFTER_DAYS = 10
+# 14 dias porque, com A/B duas vezes por semana, cada exercicio volta em 7 a 10
+# dias e um unico treino perdido nao deve derrubar a carga.
+RETURN_AFTER_DAYS = 14
 RETURN_REDUCTION_KG = 4.0
 # Pausa longa: parado ha RETURN_LONG_AFTER_DAYS dias ou mais, a carga volta a
 # RETURN_LONG_FACTOR da ultima (ja convertida por reps), arredondada para baixo.

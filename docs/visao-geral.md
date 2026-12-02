@@ -20,9 +20,9 @@ Usuario envia /gerar
   -> bot envia o exercicio atual (peso de cada lado por serie, repeticoes,
      descanso e botoes de RPE)
 
-Usuario conclui o ultimo exercicio de uma sessao de um plano de A a E
+Usuario conclui o ultimo exercicio de uma sessao do plano A ou B
   -> bot envia "Treino feito"
-  -> o plano seguinte da sequencia (A, B, C, D, E e volta para A) passa a ser o ativo
+  -> o outro plano passa a ser o ativo
 
 Usuario envia /prever
   -> bot monta o treino em texto com alvo e descanso
@@ -101,44 +101,29 @@ pendentes. Uma sessao completa nao e recuperada como ativa.
 
 ## Catalogo Atual
 
-Cinco planos, de segunda a sexta, com cerca de 32-37 min cada e foco em
-emagrecimento e definicao. Eles alternam automaticamente em sequencia ao
-concluir cada sessao. O agachamento e o Zercher, sem barra atras da nuca:
+Dois treinos de corpo inteiro (schema 17) que alternam a cada sessao, para 2 a 3
+treinos por semana, com cerca de 55 min cada. Foco em hipertrofia de peito,
+costas, ombros e bracos, com um so exercicio de perna por treino. O agachamento e
+sempre o Zercher:
 
 ```text
-Plano A (segunda, empurrar)
-1. Supino reto (barra)                      3x12
-2. Supino inclinado (barra)                 3x12
-3. Desenvolvimento (barra em pé)            3x12
-4. Elevação lateral                         4x15
-5. Tríceps testa                            3x15
+Plano A
+1. Supino reto (barra)                      4x12
+2. Remada curvada (barra)                   4x12
+3. Agachamento Zercher                      3x12
+4. Desenvolvimento (barra em pé)            3x12
+5. Elevação lateral                         3x15
+6. Rosca direta                             3x15
+7. Tríceps testa                            3x15
 
-Plano B (terca, puxar)
-1. Remada curvada (barra)                   3x12
-2. Remada curvada alta no peito (barra)     3x15
-3. Pullover (barra)                         3x15
-4. Rosca direta                             3x15
-5. Rosca inversa (barra)                    3x15
-
-Plano C (quarta, inferior)
-1. Agachamento Zercher                      3x12
-2. Levantamento Terra Romeno                3x12
-3. Agachamento sumô com barra à frente      3x12
-4. Rosca de punho atrás das costas (barra)  3x15
-
-Plano D (quinta, empurrar)
-1. Supino inclinado (barra)                 3x12
-2. Supino reto (barra)                      3x12
-3. Desenvolvimento (barra em pé)            3x12
-4. Elevação lateral                         4x15
-5. Tríceps testa                            3x15
-
-Plano E (sexta, puxar)
-1. Remada apoiada no banco (barras 40 cm)    3x12
-2. Pullover (barra)                         3x15
+Plano B
+1. Supino inclinado (barra)                 4x12
+2. Remada apoiada no banco (barras 40 cm)   4x12
 3. Levantamento Terra Romeno                3x12
-4. Crucifixo invertido apoiado (barras 40 cm)  3x15
-5. Rosca direta                             3x15
+4. Pullover (barra)                         3x15
+5. Elevação lateral                         3x15
+6. Rosca direta                             3x15
+7. Tríceps testa                            3x15
 ```
 
 Cada exercicio usa piramide crescente (80% -> 90% -> 100% do alvo); o RPE vale

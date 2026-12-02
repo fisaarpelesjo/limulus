@@ -31,10 +31,10 @@ def main():
             db_ops.init_db()
             assert db_ops.get_schema_version() == db_ops.SCHEMA_VERSION
             nomes = {p['name']: p for p in db_ops.list_training_plans()}
-            assert {'A', 'B', 'C', 'D', 'E'} <= set(nomes) and nomes['A']['active']
+            assert {'A', 'B'} <= set(nomes) and not {'C', 'D', 'E'} & set(nomes) and nomes['A']['active']
             assert db_ops.get_session_timing(1) == {'started_at': None, 'completed_at': None}
-            # A rotação segue A-E e, ao concluir E, volta para A.
-            for plano in ('A', 'B', 'C', 'D', 'E'):
+            # A rotação alterna A e B.
+            for plano in ('A', 'B'):
                 assert db_ops.get_active_training_plan()['name'] == plano
                 previous, previous_id = ods_ops.generate_training()
                 for ex in previous:
@@ -47,8 +47,9 @@ def main():
             assert text == (
                 '<b>Supino reto</b>\nBarra reta 2,20 m\n\n'
                 '1 set  <b>27 kg</b> em cada lado\n'
-                '2 set  <b>31 kg</b> em cada lado\n'
-                '3 set  <b>35,5 kg</b> em cada lado\n\n'
+                '2 set  <b>30 kg</b> em cada lado\n'
+                '3 set  <b>32 kg</b> em cada lado\n'
+                '4 set  <b>35,5 kg</b> em cada lado\n\n'
                 '12 reps\n2 min de descanso'
             )
             keyboard = kwargs['reply_markup']['inline_keyboard'][0]

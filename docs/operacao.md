@@ -97,14 +97,13 @@ Planos de treino:
 ```text
 /planos
 /plano A
-/plano C
+/plano B
 /plano Forca
 ```
 
-Os planos `A` a `E` (segunda a sexta, cerca de 32-37 min, emagrecimento e
-definicao) alternam sozinhos: ao concluir uma sessao do plano ativo, o seguinte
-da sequencia A, B, C, D, E passa a ser o ativo, e depois do E volta o A. Se um
-dia for perdido, o proximo treino continua de onde parou. `/plano NOME` troca manualmente. `Forca` e o antigo plano
+Os planos `A` e `B` (corpo inteiro, cerca de 55 min, hipertrofia) alternam
+sozinhos ao concluir a sessao. Se um dia for perdido, o proximo treino continua
+de onde parou. `/plano NOME` troca manualmente. `Forca` e o antigo plano
 `A` de 11 exercicios com foco em forca; fica inativo e nao entra na rotacao.
 
 Para atualizar o dashboard pelo celular:
@@ -274,30 +273,15 @@ Nao substituir a fonte da verdade SQLite por planilha.
 
 Catalogo atual:
 
-- Plano `A` (segunda, empurrar): `Supino reto (barra)` 3x12, `Supino inclinado
-  (barra)` 3x12, `Desenvolvimento (barra em pé)` 3x12, `Elevação lateral` 4x15 e
-  `Tríceps testa` 3x15.
-- Plano `B` (terca, puxar): `Remada curvada (barra)` 3x12, `Remada curvada alta
-  no peito (barra)` 3x15, `Pullover (barra)` 3x15, `Rosca direta` 3x15 e
-  `Rosca inversa (barra)` 3x15.
-- Plano `C` (quarta, inferior): `Agachamento Zercher` 3x12, `Levantamento Terra
-  Romeno` 3x12, `Agachamento sumô com barra à frente` 3x12 e `Rosca de punho
-  atrás das costas (barra)` 3x15.
-- Plano `D` (quinta, empurrar): `Supino inclinado (barra)` 3x12, `Supino reto
-  (barra)` 3x12, `Desenvolvimento (barra em pé)` 3x12, `Elevação lateral` 4x15 e
-  `Tríceps testa` 3x15.
-- Plano `E` (sexta, puxar): `Remada apoiada no banco (barras 40 cm)` 3x12,
-  `Pullover (barra)` 3x15, `Levantamento Terra Romeno` 3x12,
-  `Crucifixo invertido apoiado (barras 40 cm)` 3x15 e `Rosca direta` 3x15. A remada
-  e o crucifixo sao feitos deitado de brucos no banco inclinado, com uma
-  barra de 40 cm em cada mao, para poupar a lombar.
+- Plano `A`: `Supino reto (barra)` 4x12, `Remada curvada (barra)` 4x12, `Agachamento Zercher` 3x12, `Desenvolvimento (barra em pé)` 3x12, `Elevação lateral` 3x15, `Rosca direta` 3x15, `Tríceps testa` 3x15.
+- Plano `B`: `Supino inclinado (barra)` 4x12, `Remada apoiada no banco (barras 40 cm)` 4x12, `Levantamento Terra Romeno` 3x12, `Pullover (barra)` 3x15, `Elevação lateral` 3x15, `Rosca direta` 3x15, `Tríceps testa` 3x15.
 - Plano `Forca`: antigo plano `A` de 11 exercicios, inativo.
-- O agachamento dos planos A a E e o Zercher, sem barra atras da nuca.
+- O agachamento dos planos A e B e sempre o Zercher.
 - Cada exercicio usa as mesmas series e repeticoes em todos os dias.
 - `Supino fechado (barra)` e `Remada alta (barra)` estao inativos para sessoes futuras.
 - Historico antigo pode continuar com nomes antigos ou inativos.
 - Se o catalogo mudar de novo, atualizar `data/limulus.db` e `limulus/db_ops.py`
-  (`DEFAULT_EXERCISES` para o plano A, `WEEKLY_PLANS` para A a E).
+  (`DEFAULT_EXERCISES` para o plano A, `WEEKLY_PLANS` para A e B).
 
 ## Problemas Comuns
 

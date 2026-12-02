@@ -236,8 +236,7 @@ series do plano ativo por grupo principal e secundario. Bot e dashboard usam ess
 
 ## `/planos` E `/plano NOME`
 
-`/planos` lista os modelos cadastrados, quantidade de exercicios e qual esta
-ativo. `/plano NOME` troca o plano ativo.
+`/planos` lista os modelos cadastrados e qual esta ativo. `/plano NOME` troca o plano ativo.
 
 O plano selecionado passa a ser usado por:
 
@@ -249,9 +248,8 @@ O plano selecionado passa a ser usado por:
 A troca nao altera sessoes antigas nem uma sessao ja gerada. Novos planos sao
 cadastrados por `db_ops.replace_training_plan()`.
 
-Planos atuais: `A` a `E` (segunda a sexta, cerca de 32-37 min) e `Forca`. A a E
-alternam em sequencia ao concluir uma sessao do plano ativo
-(`db_ops.PLAN_ROTATION`: A, B, C, D, E e volta para A); `Forca` e o antigo plano de
+Planos atuais: `A` e `B` (corpo inteiro, cerca de 55 min) e `Forca`. A e B
+alternam ao concluir uma sessao do plano ativo (`db_ops.PLAN_ROTATION`); `Forca` e o antigo plano de
 11 exercicios, inativo, selecionavel com `/plano Forca`, e nao entra na
 rotacao.
 

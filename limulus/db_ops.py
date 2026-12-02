@@ -8,58 +8,42 @@ from uuid import uuid4
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 DB_PATH = DATA_DIR / "limulus.db"
-SCHEMA_VERSION = 16
+SCHEMA_VERSION = 17
 
 
 def agora_brasilia():
     return datetime.now(timezone(timedelta(hours=-3)))
 
 
-# Divisao semanal de segunda a sexta (schema 15), cerca de 40 min por sessao:
-# A empurrar, B puxar, C inferior, D empurrar e E puxar.
-# Cada exercicio usa sempre as mesmas repeticoes em todos os dias, para que a
-# progressao por RPE nao seja trocada pela conversao por repeticoes.
+# Dois treinos de corpo inteiro que alternam (schema 17), para 2 a 3 sessoes por
+# semana: foco em hipertrofia do tronco e bracos, com um exercicio de perna por
+# treino. Cada exercicio usa sempre as mesmas series e repeticoes nos dois, para
+# que a progressao por RPE nao seja trocada pela conversao por repeticoes.
 DEFAULT_EXERCISES = [
-    {"name": "Supino reto (barra)", "sets": 3, "reps": 12},
-    {"name": "Supino inclinado (barra)", "sets": 3, "reps": 12},
+    {"name": "Supino reto (barra)", "sets": 4, "reps": 12},
+    {"name": "Remada curvada (barra)", "sets": 4, "reps": 12},
+    {"name": "Agachamento Zercher", "sets": 3, "reps": 12},
     {"name": "Desenvolvimento (barra em pé)", "sets": 3, "reps": 12},
-    {"name": "Elevação lateral", "sets": 4, "reps": 15},
+    {"name": "Elevação lateral", "sets": 3, "reps": 15},
+    {"name": "Rosca direta", "sets": 3, "reps": 15},
     {"name": "Tríceps testa", "sets": 3, "reps": 15},
 ]
 
 WEEKLY_PLANS = {
     "A": DEFAULT_EXERCISES,
     "B": [
-        {"name": "Remada curvada (barra)", "sets": 3, "reps": 12},
-        {"name": "Remada curvada alta no peito (barra)", "sets": 3, "reps": 15},
-        {"name": "Pullover (barra)", "sets": 3, "reps": 15},
-        {"name": "Rosca direta", "sets": 3, "reps": 15},
-        {"name": "Rosca inversa (barra)", "sets": 3, "reps": 15},
-    ],
-    "C": [
-        {"name": "Agachamento Zercher", "sets": 3, "reps": 12},
+        {"name": "Supino inclinado (barra)", "sets": 4, "reps": 12},
+        {"name": "Remada apoiada no banco (barras 40 cm)", "sets": 4, "reps": 12},
         {"name": "Levantamento Terra Romeno", "sets": 3, "reps": 12},
-        {"name": "Agachamento sumô com barra à frente", "sets": 3, "reps": 12},
-        {"name": "Rosca de punho atrás das costas (barra)", "sets": 3, "reps": 15},
-    ],
-    "D": [
-        {"name": "Supino inclinado (barra)", "sets": 3, "reps": 12},
-        {"name": "Supino reto (barra)", "sets": 3, "reps": 12},
-        {"name": "Desenvolvimento (barra em pé)", "sets": 3, "reps": 12},
-        {"name": "Elevação lateral", "sets": 4, "reps": 15},
+        {"name": "Pullover (barra)", "sets": 3, "reps": 15},
+        {"name": "Elevação lateral", "sets": 3, "reps": 15},
+        {"name": "Rosca direta", "sets": 3, "reps": 15},
         {"name": "Tríceps testa", "sets": 3, "reps": 15},
-    ],
-    "E": [
-        {"name": "Remada apoiada no banco (barras 40 cm)", "sets": 3, "reps": 12},
-        {"name": "Pullover (barra)", "sets": 3, "reps": 15},
-        {"name": "Levantamento Terra Romeno", "sets": 3, "reps": 12},
-        {"name": "Crucifixo invertido apoiado (barras 40 cm)", "sets": 3, "reps": 15},
-        {"name": "Rosca direta", "sets": 3, "reps": 15},
     ],
 }
 
 # Planos que alternam automaticamente ao concluir uma sessao.
-PLAN_ROTATION = {"A": "B", "B": "C", "C": "D", "D": "E", "E": "A"}
+PLAN_ROTATION = {"A": "B", "B": "A"}
 
 DEFAULT_MUSCLE_GROUPS = {
     "Agachamento (barra)": [
@@ -575,6 +559,45 @@ SCHEMA_V16_STATEMENTS = (
     """,
 )
 
+# Schema 17: troca a divisao A-E por dois treinos de corpo inteiro. As sessoes e
+# os logs antigos nao mudam.
+SCHEMA_V17_STATEMENTS = (
+    """
+    DELETE FROM training_plan_exercises
+    WHERE plan_id IN (
+        SELECT id FROM training_plans WHERE name IN ('A', 'B', 'C', 'D', 'E')
+    )
+    """,
+    "DELETE FROM training_plans WHERE name IN ('C', 'D', 'E')",
+    """
+    INSERT OR IGNORE INTO training_plans (name, active, sort_order)
+    VALUES ('A', 0, 0), ('B', 0, 1)
+    """,
+    """
+    INSERT INTO training_plan_exercises
+        (plan_id, exercise_name, sets, reps, sort_order)
+    SELECT p.id, v.column2, v.column3, v.column4, v.column5
+    FROM training_plans AS p
+    JOIN (VALUES
+        ('A', 'Supino reto (barra)', 4, 12, 0),
+        ('A', 'Remada curvada (barra)', 4, 12, 1),
+        ('A', 'Agachamento Zercher', 3, 12, 2),
+        ('A', 'Desenvolvimento (barra em pé)', 3, 12, 3),
+        ('A', 'Elevação lateral', 3, 15, 4),
+        ('A', 'Rosca direta', 3, 15, 5),
+        ('A', 'Tríceps testa', 3, 15, 6),
+        ('B', 'Supino inclinado (barra)', 4, 12, 0),
+        ('B', 'Remada apoiada no banco (barras 40 cm)', 4, 12, 1),
+        ('B', 'Levantamento Terra Romeno', 3, 12, 2),
+        ('B', 'Pullover (barra)', 3, 15, 3),
+        ('B', 'Elevação lateral', 3, 15, 4),
+        ('B', 'Rosca direta', 3, 15, 5),
+        ('B', 'Tríceps testa', 3, 15, 6)
+    ) AS v ON v.column1 = p.name
+    """,
+    "UPDATE training_plans SET active = CASE WHEN name = 'A' THEN 1 ELSE 0 END",
+)
+
 MIGRATIONS = {
     1: SCHEMA_V1_STATEMENTS,
     2: SCHEMA_V2_STATEMENTS,
@@ -592,6 +615,7 @@ MIGRATIONS = {
     14: SCHEMA_V14_STATEMENTS,
     15: SCHEMA_V15_STATEMENTS,
     16: SCHEMA_V16_STATEMENTS,
+    17: SCHEMA_V17_STATEMENTS,
 }
 
 
@@ -1128,7 +1152,7 @@ def _atualizar_fim(conn, session_id):
 
 
 def _alternar_plano(conn, session_id):
-    """Ativa o proximo plano da rotacao A-E quando a sessao concluida era do plano ativo."""
+    """Ativa o proximo plano da rotacao A/B quando a sessao concluida era do plano ativo."""
     row = conn.execute(
         "SELECT s.training_type FROM training_sessions s "
         "JOIN training_plans p ON p.name = s.training_type AND p.active = 1 "

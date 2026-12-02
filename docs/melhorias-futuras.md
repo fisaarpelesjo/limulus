@@ -8,8 +8,8 @@ implementadas no Limulus.
 Entregue: fluxo de treino por botoes, carga exibida vinculada ao clique,
 protecao contra duplicidade, inicio/fim persistidos e resumo com duracao.
 Tambem entregues: piramide crescente por serie e conversao de carga por
-repeticoes (schema 14) e divisao de segunda a sexta em cinco planos A a E com
-rotacao automatica (schema 15). O jogo estilo JRPG e o Mini App,
+repeticoes (schema 14) e dois treinos de corpo inteiro, A e B, com rotacao
+automatica (schema 17). O jogo estilo JRPG e o Mini App,
 entregues em 2026-11-23, foram removidos em 2026-12-02: o usuario quer so o
 necessario para treinar.
 
@@ -530,6 +530,13 @@ acesso (o bot hoje se protege pelo chat) e se havera notificacoes push.
 
 ### 2026-12-02
 
+- schema 17: a divisao A a E (5 dias) virou dois treinos de corpo inteiro, A e B.
+  Em novembro houve 8 sessoes, cerca de 2 por semana, e a divisao dava perto de 5
+  series semanais de peito e de costas. Com 2 treinos por semana, agora sao 8 de
+  peito, 11 de costas, 6 de biceps, 6 de triceps e 3 de cada lado da coxa, porque
+  o usuario nao quer foco em pernas. O agachamento e sempre o Zercher
+- retorno apos pausa passou de 10 para 14 dias, para um treino perdido nao
+  derrubar a carga
 - jogo JRPG removido por completo (imagens, EXP, loja, chefes, missoes, Mini App
   e secao do dashboard); as tabelas do schema 16 ficam sem uso
 - card com a barra a usar, o peso de cada serie por lado da barra, repeticoes e descanso; botoes

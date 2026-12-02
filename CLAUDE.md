@@ -29,8 +29,8 @@ modulo padrao `sqlite3` ou helpers de `limulus/db_ops.py`. Nao depender
 do binario externo `sqlite3`, pois ele pode nao estar disponivel no PATH local.
 No schema atual, `training_sessions` usa `id`, `date` e `training_type`; nao
 assumir coluna `plan_name`. Desde o schema 13, `started_at` e `completed_at`
-existem e podem ser nulos em sessoes historicas. Desde o schema 15,
-os planos sao `A` a `E` (segunda a sexta, rotacao automatica) e `Forca`
+existem e podem ser nulos em sessoes historicas. Desde o schema 17,
+os planos sao `A` e `B` (corpo inteiro, rotacao automatica) e `Forca`
 (antigo `A` do schema 13, inativo). O schema 16 criou
 `jogo_estado`, `jogo_compras` e `jogo_pausas` para o jogo JRPG, removido em
 2026-12-02; as tabelas ficam no banco sem uso, para nao apagar dados.
@@ -218,7 +218,7 @@ Catalogo atual:
   (Epley, `peso x (1 + reps/30)`) e arredonda para baixo em anilhas, ignorando
   o delta de RPE nessa sessao. Exemplo: 61 kg x5 vira 49 kg para 3x12.
 - Retorno apos pausa: se o ultimo log do exercicio tem `RETURN_AFTER_DAYS`
-  (10) dias ou mais, o alvo volta com a ultima carga menos
+  (14) dias ou mais, o alvo volta com a ultima carga menos
   `RETURN_REDUCTION_KG` (4 kg), sem somar a progressao por RPE e sem ficar
   abaixo da barra; a conversao por reps, se houver, vem antes. A pausa conta a
   partir de `training_sessions.date` do ultimo log ate a data da sessao nova
@@ -262,26 +262,13 @@ Catalogo atual:
   Usam `per_hand`: `Elevação lateral`,
   `Remada apoiada no banco (barras 40 cm)` e `Crucifixo invertido apoiado (barras 40 cm)`.
 - `Rosca inversa (barra)` usa barra reta de 2,20 m e 11 kg; a observacao mostra a carga total como `barra reta 2,20 m 11kg + Xkg de anilhas`.
-- Planos (schema 15), divisao de segunda a sexta, cerca de 32-37 min por sessao,
-  foco em emagrecimento e definicao. O agachamento e o Zercher (barra na dobra
-  dos cotovelos), sem barra atras da nuca:
-  - `A` (segunda, empurrar): `Supino reto (barra)` 3x12, `Supino inclinado
-    (barra)` 3x12, `Desenvolvimento (barra em pé)` 3x12, `Elevação lateral` 4x15,
-    `Tríceps testa` 3x15.
-  - `B` (terca, puxar): `Remada curvada (barra)` 3x12, `Remada curvada alta no
-    peito (barra)` 3x15, `Pullover (barra)` 3x15, `Rosca direta` 3x15,
-    `Rosca inversa (barra)` 3x15.
-  - `C` (quarta, inferior): `Agachamento Zercher` 3x12, `Levantamento Terra
-    Romeno` 3x12, `Agachamento sumô com barra à frente` 3x12, `Rosca de punho
-    atrás das costas (barra)` 3x15.
-  - `D` (quinta, empurrar): `Supino inclinado (barra)` 3x12, `Supino reto
-    (barra)` 3x12, `Desenvolvimento (barra em pé)` 3x12, `Elevação lateral` 4x15,
-    `Tríceps testa` 3x15.
-  - `E` (sexta, puxar): `Remada apoiada no banco (barras 40 cm)` 3x12, `Pullover (barra)`
-    3x15, `Levantamento Terra Romeno` 3x12, `Crucifixo invertido apoiado (barras 40 cm)`
-    3x15, `Rosca direta` 3x15. As duas remadas curvadas sairam da sexta para
-    tirar carga da lombar: a remada e o crucifixo sao feitos deitado de
-    brucos no banco inclinado, com uma barra de 40 cm em cada mao.
+- Planos (schema 17): dois treinos de corpo inteiro que alternam, para 2 a 3
+  sessoes por semana, cerca de 55 min cada, foco em hipertrofia de peito, costas,
+  ombros e bracos. O usuario nao quer foco em pernas: um so exercicio de perna por
+  treino. O agachamento e sempre o Zercher, por pedido dele:
+  - `A`: `Supino reto (barra)` 4x12, `Remada curvada (barra)` 4x12, `Agachamento Zercher` 3x12, `Desenvolvimento (barra em pé)` 3x12, `Elevação lateral` 3x15, `Rosca direta` 3x15, `Tríceps testa` 3x15.
+  - `B`: `Supino inclinado (barra)` 4x12, `Remada apoiada no banco (barras 40 cm)` 4x12, `Levantamento Terra Romeno` 3x12, `Pullover (barra)` 3x15, `Elevação lateral` 3x15, `Rosca direta` 3x15, `Tríceps testa` 3x15.
+    A remada e apoiada no banco para poupar a lombar no dia do terra romeno.
   - `Elevação lateral` usa duas barras ocas de 40 cm, uma em cada mao, com
     peso desprezivel (`weight` 0). A carga registrada e por mao e o alvo
     inicial e 2 kg por mao. Com anilha minima de 1 kg, o passo de 2 kg por mao
@@ -297,14 +284,13 @@ Catalogo atual:
   aparece. Reps diferentes entre dias fariam `suggest_next_weight` converter a
   carga por repeticoes a cada sessao e nunca aplicar a progressao por RPE.
 - `DEFAULT_EXERCISES` em `db_ops` e o plano A e `WEEKLY_PLANS` guarda os planos
-  A a E.
-- Ao concluir uma sessao cujo `training_type` e o plano ativo, de `A` a `E`,
-  `db_ops._alternar_plano` ativa o seguinte (`PLAN_ROTATION`: A, B, C, D, E e
-  volta para A). A rotacao segue a ordem das sessoes concluidas, nao o dia da
+  A e B.
+- Ao concluir uma sessao cujo `training_type` e o plano ativo, `A` ou `B`,
+  `db_ops._alternar_plano` ativa o outro (`PLAN_ROTATION`). A rotacao segue a ordem das sessoes concluidas, nao o dia da
   semana; um dia perdido nao pula treino. Outros planos, como `Forca`, nao
   alternam; `/plano NOME` continua trocando manualmente.
 - `Supino fechado (barra)` e `Remada alta (barra)` estao inativos para sessoes futuras.
-- `Agachamento com barra nas costas` saiu dos planos A a E no schema 15 (o usuario nao quer barra atras da nuca); continua no plano `Forca` e no historico.
+- `Agachamento com barra nas costas` saiu dos planos no schema 15 (o usuario nao quer barra atras da nuca); continua no plano `Forca` e no historico.
 - Logs antigos de `Agachamento Zercher` voltam a alimentar a progressao desse exercicio (com retorno apos pausa e conversao por reps quando couber).
 - Logs historicos podem permanecer com nomes antigos ou inativos, incluindo `Agachamento (barra)`, `Agachamento com barra nas costas`, `Zercher squat`, `Supino fechado (barra)`, `Remada alta (barra)` e `Rosca martelo (barra H)`.
 
@@ -408,7 +394,7 @@ Dashboard local de volume:
 ## Dados E Estado
 
 - Banco versionado: `data/limulus.db`.
-- Versao atual do esquema: `SCHEMA_VERSION = 16`.
+- Versao atual do esquema: `SCHEMA_VERSION = 17`.
 - `training_sessions.started_at` e `completed_at` guardam horarios ISO com
   UTC-03:00; historicos migrados ficam nulos. `training_buttons` vincula token
   ao log e carga exibida. Cliques sao atomicos e invalidam botoes do log.
@@ -426,8 +412,8 @@ Dashboard local de volume:
 SQLite e a fonte da verdade dos exercicios. Nao mover a gestao de exercicios de volta para ODS.
 `exercise_muscle_groups` e a fonte da classificacao muscular usada pelo bot e
 pelo dashboard.
-`training_plans` e `training_plan_exercises` armazenam os planos A a E e Forca;
-apenas um plano nao vazio fica ativo por vez, e A a E alternam em sequencia ao
+`training_plans` e `training_plan_exercises` armazenam os planos A, B e Forca;
+apenas um plano nao vazio fica ativo por vez, e A e B alternam ao
 concluir a sessao.
 Mudancas de catalogo devem sincronizar `data/limulus.db` e `limulus/db_ops.py`
 quando tambem precisarem valer para bancos novos.

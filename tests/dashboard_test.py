@@ -284,9 +284,9 @@ def main():
             assert "Dashboard de treino" in html
             assert "Volume por sessao" in html
             assert "Treino ativo" in html
-            assert "Supino inclinado (barra)" in html
+            assert "Remada curvada (barra)" in html
             assert "Desenvolvimento (barra em pé)" in html
-            assert "barra reta 2,20 m 11kg + 30kg de anilhas" in html
+            assert "barra de 40 cm em cada mao + 2kg de anilhas por mao" in html
             assert "Carga, RPE e 1RM" in html
             assert "Ultima vs anterior" in html
             assert "Recordes pessoais" in html

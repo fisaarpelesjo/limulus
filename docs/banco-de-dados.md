@@ -13,7 +13,7 @@ dados de dieta.
 
 ## Versao E Migracoes
 
-O esquema atual usa `SCHEMA_VERSION = 16`. A tabela `schema_migrations` registra
+O esquema atual usa `SCHEMA_VERSION = 17`. A tabela `schema_migrations` registra
 uma linha por versao aplicada, com data e hora.
 
 `db_ops.init_db()`:
@@ -55,6 +55,9 @@ emagrecimento, deixando `A` ativo. Nao cria tabelas nem colunas.
 A migracao 16 criou `jogo_estado`, `jogo_compras` e `jogo_pausas` para o jogo
 JRPG, removido em 2026-12-02. As tabelas ficam sem uso, para nao apagar dados, e
 continuam na exportacao JSON.
+
+A migracao 17 troca os planos `A` a `E` por dois treinos de corpo inteiro, `A` e
+`B`, e deixa `A` ativo. Sessoes e logs nao mudam.
 
 O launcher local usa a API de backup do SQLite, sem copiar o arquivo enquanto
 uma transacao pode estar incompleta:
@@ -265,44 +268,29 @@ cintura/altura. Esses valores sao indicadores derivados e nao diagnosticos.
 
 ## Catalogo Atual
 
-Planos do schema 15, divisao de segunda a sexta com cerca de 32-37 min por
-sessao, foco em emagrecimento e definicao. Rotacao automatica A, B, C, D, E e
-volta para A ao concluir cada sessao:
+Dois treinos de corpo inteiro (schema 17) que alternam a cada sessao, para 2 a 3
+treinos por semana, com cerca de 55 min cada. Foco em hipertrofia de peito,
+costas, ombros e bracos, com um so exercicio de perna por treino. O agachamento e
+sempre o Zercher:
 
 ```text
-Plano A (segunda, empurrar)
-1. Supino reto (barra)                      3x12
-2. Supino inclinado (barra)                 3x12
-3. Desenvolvimento (barra em pé)            3x12
-4. Elevação lateral                         4x15
-5. Tríceps testa                            3x15
+Plano A
+1. Supino reto (barra)                      4x12
+2. Remada curvada (barra)                   4x12
+3. Agachamento Zercher                      3x12
+4. Desenvolvimento (barra em pé)            3x12
+5. Elevação lateral                         3x15
+6. Rosca direta                             3x15
+7. Tríceps testa                            3x15
 
-Plano B (terca, puxar)
-1. Remada curvada (barra)                   3x12
-2. Remada curvada alta no peito (barra)     3x15
-3. Pullover (barra)                         3x15
-4. Rosca direta                             3x15
-5. Rosca inversa (barra)                    3x15
-
-Plano C (quarta, inferior)
-1. Agachamento Zercher                      3x12
-2. Levantamento Terra Romeno                3x12
-3. Agachamento sumô com barra à frente      3x12
-4. Rosca de punho atrás das costas (barra)  3x15
-
-Plano D (quinta, empurrar)
-1. Supino inclinado (barra)                 3x12
-2. Supino reto (barra)                      3x12
-3. Desenvolvimento (barra em pé)            3x12
-4. Elevação lateral                         4x15
-5. Tríceps testa                            3x15
-
-Plano E (sexta, puxar)
-1. Remada apoiada no banco (barras 40 cm)    3x12
-2. Pullover (barra)                         3x15
+Plano B
+1. Supino inclinado (barra)                 4x12
+2. Remada apoiada no banco (barras 40 cm)   4x12
 3. Levantamento Terra Romeno                3x12
-4. Crucifixo invertido apoiado (barras 40 cm)  3x15
-5. Rosca direta                             3x15
+4. Pullover (barra)                         3x15
+5. Elevação lateral                         3x15
+6. Rosca direta                             3x15
+7. Tríceps testa                            3x15
 ```
 
 Cada exercicio usa as mesmas series e repeticoes em todos os dias em que
@@ -315,7 +303,7 @@ sumô 3x10, supino reto 3x5, back-off 3x8, supino inclinado 3x8, remada curvada
 inversa 3x8 e rosca de punho 3x12). Fica inativo e pode ser selecionado com
 `/plano Forca`.
 
-O agachamento dos planos A a E e o Zercher (barra na dobra dos cotovelos);
+O agachamento dos planos e o Zercher (barra na dobra dos cotovelos);
 `Agachamento com barra nas costas` so aparece no plano `Forca` e no historico.
 Logs antigos de `Agachamento Zercher` voltam a alimentar a progressao.
 `Supino fechado (barra)` e `Remada alta (barra)` estao inativos para sessoes
@@ -327,7 +315,7 @@ Ao mudar o catalogo para frente, atualize:
 
 - `data/limulus.db`
 - `limulus/db_ops.py`, em `DEFAULT_EXERCISES` (plano A) ou `WEEKLY_PLANS`
-  (planos A a E)
+  (planos A e B)
 
 ## Criacao De Sessao
 
@@ -382,7 +370,7 @@ do plano, `suggest_next_weight()` converte a carga pelo 1RM estimado (Epley:
 da barra, ignorando o delta de RPE nessa sessao. Exemplo: 61 kg x5 vira 49 kg
 para 3x12.
 
-Retorno apos pausa: se o exercicio esta parado ha 10 dias ou mais
+Retorno apos pausa: se o exercicio esta parado ha 14 dias ou mais
 (`RETURN_AFTER_DAYS`), o alvo volta com a ultima carga menos 4 kg
 (`RETURN_REDUCTION_KG`), sem somar a progressao por RPE e sem ficar abaixo da
 barra. Com 21 dias ou mais (`RETURN_LONG_AFTER_DAYS`), o alvo vira 68%

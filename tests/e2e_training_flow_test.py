@@ -56,7 +56,7 @@ def main():
             telegram_poller.handle_preview()
             assert test_db.exists(), "Preview should initialize the database for exercise lookup."
             assert not test_session.exists(), "Preview should not create a session file."
-            assert "<b>Supino inclinado</b>" in sent_messages[-1]
+            assert "<b>Remada curvada</b>" in sent_messages[-1]
 
             conn = sqlite3.connect(test_db)
             try:
@@ -77,15 +77,15 @@ def main():
             assert len(exercises) == total_exercises
             assert exercises[0]["target_weight"] is None
             assert exercises[0]["rest_interval"] == "2 min"
-            supino_inclinado = next(
+            elevacao_lateral = next(
                 exercise
                 for exercise in exercises
-                if exercise["name"] == "Supino inclinado (barra)"
+                if exercise["name"] == "Elevação lateral"
             )
-            assert supino_inclinado["target_weight"] == 41.0
-            assert supino_inclinado["rest_interval"] == "2 min"
-            assert supino_inclinado["loading_note"] == "barra reta 2,20 m 11kg + 30kg de anilhas"
-            assert supino_inclinado["reps"] == 12
+            assert elevacao_lateral["target_weight"] == 2.0
+            assert elevacao_lateral["rest_interval"] == "1 min"
+            assert elevacao_lateral["loading_note"] == "barra de 40 cm em cada mao + 2kg de anilhas por mao"
+            assert elevacao_lateral["reps"] == 15
             assert "2 min de descanso" in sent_messages[-1]
             assert "Envie o peso de cada lado" in sent_messages[-1]
             assert len(sent_messages) == 2
@@ -107,7 +107,7 @@ def main():
             first_log = _fetch_log(test_db, first_log_id)
             assert first_log["weight"] == 80.0
             assert first_log["rpe"] == 8.0
-            assert "<b>Supino inclinado</b>" in sent_messages[-1]
+            assert "<b>Remada curvada</b>" in sent_messages[-1]
 
             test_session.unlink()
             recovered_session = telegram_poller.load_session()
@@ -126,10 +126,10 @@ def main():
             progressed_first = progressed_session["exercises"][0]
             assert progressed_first["target_weight"] == 82.0
             assert "1 set  <b>27 kg</b> em cada lado" in sent_messages[-1]
-            assert "3 set  <b>35,5 kg</b> em cada lado" in sent_messages[-1]
+            assert "4 set  <b>35,5 kg</b> em cada lado" in sent_messages[-1]
 
             telegram_poller.handle("/status", session)
-            assert "<b>Supino inclinado</b>" in sent_messages[-1]
+            assert "<b>Remada curvada</b>" in sent_messages[-1]
 
             telegram_poller.handle("/desfazer", session)
             undone_log = _fetch_log(test_db, first_log_id)
