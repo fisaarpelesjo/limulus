@@ -532,7 +532,7 @@ acesso (o bot hoje se protege pelo chat) e se havera notificacoes push.
 
 - jogo JRPG removido por completo (imagens, EXP, loja, chefes, missoes, Mini App
   e secao do dashboard); as tabelas do schema 16 ficam sem uso
-- card com o peso de cada serie por lado da barra, repeticoes e descanso; botoes
+- card com a barra a usar, o peso de cada serie por lado da barra, repeticoes e descanso; botoes
   de RPE 7 a 10; `Treino feito` no fim, sem relatorio
 - entrada manual passou a ser o peso de cada lado (`10 8`), nao a carga total
 - descanso so de 1 ou 2 min

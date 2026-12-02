@@ -15,6 +15,7 @@ e uma mensagem:
 
 ```text
 Supino inclinado
+Barra reta 2,20 m
 
 1 set  6 kg em cada lado
 2 set  7 kg em cada lado

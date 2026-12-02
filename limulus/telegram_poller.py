@@ -176,7 +176,7 @@ def _display_exercise_name(name):
 
 
 def _format_current_exercise(ex):
-    """Card do exercicio: peso de cada set por lado da barra, reps e descanso."""
+    """Card do exercicio: barra, peso de cada set por lado da barra, reps e descanso."""
     name = ex["name"]
     weights = ods_ops.get_set_weights(name, ex.get("target_weight"), ex["sets"])
     lines = []
@@ -189,8 +189,10 @@ def _format_current_exercise(ex):
     if not lines:
         lines.append(f"{ex['sets']} sets")
         lines.append("Envie o peso de cada lado e o RPE: <code>10 8</code>")
+    bar = ods_ops.get_bar_label(name)
     return (
-        f"<b>{escape(_display_exercise_name(name))}</b>\n\n"
+        f"<b>{escape(_display_exercise_name(name))}</b>\n"
+        + (f"{escape(bar)}\n\n" if bar else "\n")
         + "\n".join(lines)
         + f"\n\n{ex['reps']} reps\n{ods_ops.get_rest_interval(name)} de descanso"
     )

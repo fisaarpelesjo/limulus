@@ -310,6 +310,16 @@ def format_weight(weight):
     return str(int(weight) if weight == int(weight) else weight)
 
 
+def get_bar_label(exercise_name):
+    """Barra a usar no exercicio, ou None sem equipamento fixo."""
+    equipment = LOAD_EQUIPMENT.get(exercise_name)
+    if equipment is None:
+        return None
+    if equipment.get("per_hand"):
+        return "2 " + equipment["name"].replace("barra", "barras", 1)
+    return equipment["name"][0].upper() + equipment["name"][1:]
+
+
 def weight_per_side(exercise_name, weight):
     """Anilhas em cada lado da barra, em kg, com a barra ja descontada."""
     bar_weight = LOAD_EQUIPMENT[exercise_name]["weight"]

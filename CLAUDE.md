@@ -115,8 +115,8 @@ Mensagens do bot: o minimo de texto possivel, so o necessario para treinar. Sem
 jogo, emoji, saudacao, resumo, peso total ou relatorio. O estilo JRPG foi
 removido em 2026-12-02 a pedido do usuario; nao reintroduzir.
 
-- Uma mensagem por exercicio (`_format_current_exercise`): nome, uma linha por
-  serie (`1 set  6 kg em cada lado`), repeticoes e descanso.
+- Uma mensagem por exercicio (`_format_current_exercise`): nome, barra a usar
+  (`ods_ops.get_bar_label`), uma linha por serie (`1 set  6 kg em cada lado`), repeticoes e descanso.
 - O peso exibido e o de anilhas em cada lado da barra, com a barra descontada
   (`ods_ops.weight_per_side`). Nos exercicios `per_hand` e o de cada ponta da
   barrinha. Sem equipamento em `LOAD_EQUIPMENT`, mostra a carga.

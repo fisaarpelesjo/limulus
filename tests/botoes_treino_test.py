@@ -45,7 +45,7 @@ def main():
             assert len(messages) == 1
             text, kwargs = messages[-1]
             assert text == (
-                '<b>Supino reto</b>\n\n'
+                '<b>Supino reto</b>\nBarra reta 2,20 m\n\n'
                 '1 set  <b>27 kg</b> em cada lado\n'
                 '2 set  <b>31 kg</b> em cada lado\n'
                 '3 set  <b>35,5 kg</b> em cada lado\n\n'

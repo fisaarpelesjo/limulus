@@ -155,6 +155,7 @@ def main():
             elevacao = {"name": "Elevação lateral", "sets": 4, "reps": 15, "target_weight": 4.0}
             elevacao_texto = telegram_poller._format_current_exercise(elevacao)
             # Carga por mao: 4 kg na barrinha sao 2 kg em cada ponta.
+            assert "</b>\n2 barras de 40 cm\n\n" in elevacao_texto
             assert "1 set  <b>1 kg</b> em cada lado" in elevacao_texto
             assert "4 set  <b>2 kg</b> em cada lado" in elevacao_texto
             assert "15 reps\n1 min de descanso" in elevacao_texto
@@ -166,6 +167,7 @@ def main():
             assert ods_ops.format_loading_note("Remada curvada (barra)", 40.0) == "barra reta 2,20 m 11kg + 29kg de anilhas"
             triceps = {"name": "Tríceps testa", "sets": 3, "reps": 8, "target_weight": 18.0}
             assert "3 set  <b>6 kg</b> em cada lado" in telegram_poller._format_current_exercise(triceps)
+            assert "</b>\nBarra W\n\n" in telegram_poller._format_current_exercise(triceps)
 
             telegram_poller.handle("34.75 10", maintained_session)
             novos, novo_id = ods_ops.generate_training()
