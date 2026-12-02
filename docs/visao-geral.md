@@ -17,12 +17,11 @@ Usuario envia /gerar
   -> bot cria uma sessao no SQLite
   -> bot cria um log por exercicio ativo
   -> bot escreve session.json
-  -> bot envia "⚔ BATALHA INICIADA!" e a imagem de encontro com os inimigos
-  -> bot envia a quest atual: imagem de batalha com o card na legenda (carga de
-     cada golpe, descanso e botoes de golpe com o RPE)
+  -> bot envia o exercicio atual (peso de cada lado por serie, repeticoes,
+     descanso e botoes de RPE)
 
 Usuario conclui o ultimo exercicio de uma sessao de um plano de A a E
-  -> bot envia "🏆 TREINO CONCLUÍDO · TODAS AS QUESTS VENCIDAS!" com as quests e o relatorio
+  -> bot envia "Treino feito"
   -> o plano seguinte da sequencia (A, B, C, D, E e volta para A) passa a ser o ativo
 
 Usuario envia /prever

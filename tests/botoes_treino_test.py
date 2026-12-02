@@ -21,8 +21,7 @@ def main():
              patch.object(ods_ops, 'SESSION_FILE', root / 'session.json'), \
              patch.object(bot, 'SESSION_FILE', root / 'session.json'), \
              patch.object(bot, 'send', lambda text, **kw: messages.append((text, kw)) or True), \
-             patch.object(bot, 'telegram_action', lambda method, payload: actions.append((method, payload)) or True), \
-             patch.object(bot, 'telegram_call', lambda *args, **kwargs: (False, 'teste sem rede')):
+             patch.object(bot, 'telegram_action', lambda method, payload: actions.append((method, payload)) or True):
             # Banco da versão anterior: migrar sem inventar horários históricos.
             with patch.object(db_ops, 'SCHEMA_VERSION', 12):
                 db_ops.init_db()
@@ -43,19 +42,17 @@ def main():
             assert db_ops.get_active_training_plan()['name'] == 'A'
 
             bot.handle_generate()
-            assert len(messages) == 2
-            assert messages[0][1]['reply_markup']['remove_keyboard']
-            assert 'BATALHA INICIADA!' in messages[0][0] and 'quests</b> pela frente' in messages[0][0]
-            assert 'Treino de hoje' not in messages[0][0]
+            assert len(messages) == 1
             text, kwargs = messages[-1]
-            assert 'QUEST 1/' in text and 'SUPINO RETO</b>\n👹 Derrote o <b>' in text
-            assert any(f'Derrote o <b>{nome}' in text for nome in bot.jogo.FAMILIAS_INIMIGOS['peito'])
-            assert '⚔ Golpe 1 · <b>54 kg</b> de anilhas <i>(total 65 kg)</i>\n⚔ Golpe 2 · <b>62 kg</b> de anilhas <i>(total 73 kg)</i>\n🎯 Golpe final · <b>71 kg</b> de anilhas <i>(total 82 kg)</i>' in text
-            assert '📜 Objetivo: <b>3 golpes de 12 repetições</b>' in text and 'QUEST 1/' in text and '👹 Derrote o' in text
-            assert '🏋 Barra 2,20 m · 11 kg' in text
-            assert 'Depois do golpe final, como foi?' in text
-            keyboard = [botao for linha in kwargs['reply_markup']['inline_keyboard'] for botao in linha]
-            assert [item['text'] for item in keyboard] == [rotulo for rotulo, _, _ in bot.jogo.GOLPES_RPE]
+            assert text == (
+                '<b>Supino reto</b>\n\n'
+                '1 set  <b>27 kg</b> em cada lado\n'
+                '2 set  <b>31 kg</b> em cada lado\n'
+                '3 set  <b>35,5 kg</b> em cada lado\n\n'
+                '12 reps\n2 min de descanso'
+            )
+            keyboard = kwargs['reply_markup']['inline_keyboard'][0]
+            assert [item['text'] for item in keyboard] == ['7', '8', '9', '10']
             session = json.loads(bot.SESSION_FILE.read_text(encoding='utf-8'))
             ids = [ex['log_id'] for ex in session['exercises']]
             initial_id = session['session_id']
@@ -81,6 +78,7 @@ def main():
             assert db_ops.count_filled(ids) == 1
             assert actions[-1][0] == 'editMessageText'
             assert actions[-1][1]['reply_markup'] == {'inline_keyboard': []}
+            assert actions[-1][1]['text'].endswith('RPE 8')
             click(first)
             assert db_ops.count_filled(ids) == 1
             bot.handle('/desfazer', bot.load_session())
@@ -91,14 +89,7 @@ def main():
                 data = messages[-1][1]['reply_markup']['inline_keyboard'][0][1]['callback_data']
                 click(data)
                 assert db_ops.count_filled(ids) == index + 1
-            assert 'VITÓRIA' in messages[-1][0]
-            assert 'TREINO CONCLUÍDO' in messages[-2][0]
-            assert 'Duração:' in messages[-2][0]
-            assert 'Esforço médio: <b>RPE 8,0</b>' in messages[-2][0]
-            assert 'Contra a última batalha igual' in messages[-2][0]
-            assert f'QUESTS {len(ids)}/{len(ids)}' in messages[-2][0]
-            assert messages[-2][0].count('✅ ') == len(ids)
-            assert messages[-2][1]['reply_markup'] == bot.KEYBOARD_START
+            assert messages[-1] == ('Treino feito', {'reply_markup': bot.KEYBOARD_START})
             timing = db_ops.get_session_timing(initial_id)
             assert timing['started_at'].endswith('-03:00') and timing['completed_at']
             click(data)

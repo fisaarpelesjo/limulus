@@ -56,24 +56,24 @@ def _assert_equipamento_e_descanso():
     assert ods_ops.get_initial_target_weight("Elevação lateral") == 2
     assert ods_ops.get_initial_target_weight("Remada apoiada no banco (barras 40 cm)") == 12
     assert ods_ops.get_display_name("Remada apoiada no banco (barras 40 cm)") == "Remada apoiada no banco"
-    assert ods_ops.get_rest_interval("Crucifixo invertido apoiado (barras 40 cm)") == "60 s"
+    assert ods_ops.get_rest_interval("Crucifixo invertido apoiado (barras 40 cm)") == "1 min"
     assert ods_ops.get_set_weights("Remada apoiada no banco (barras 40 cm)", 14, 3) == [10, 12, 14]
     assert db_ops.DEFAULT_MUSCLE_GROUPS["Remada apoiada no banco (barras 40 cm)"][0] == ("Dorsais", "principal")
     assert ods_ops.get_initial_target_weight("Supino fechado (barra)") is None
     assert ods_ops.get_display_name("Supino fechado (barra)") == "Supino fechado"
     assert ods_ops.get_display_name("Rosca inversa (barra)") == "Rosca inversa"
     assert ods_ops.get_initial_target_weight("Supino reto (barra)") is None
-    assert ods_ops.get_rest_interval("Agachamento com barra nas costas") == "3 min"
+    assert ods_ops.get_rest_interval("Agachamento com barra nas costas") == "2 min"
     assert ods_ops.get_rest_interval("Agachamento Zercher") == "2 min"
     assert ods_ops.get_rest_interval("Supino reto (barra)") == "2 min"
     assert ods_ops.get_rest_interval("Levantamento Terra Romeno") == "2 min"
-    assert ods_ops.get_rest_interval("Remada curvada (barra)") == "90 s"
-    assert ods_ops.get_rest_interval("Desenvolvimento (barra em pé)") == "90 s"
-    assert ods_ops.get_rest_interval("Supino inclinado (barra)") == "90 s"
-    assert ods_ops.get_rest_interval("Rosca inversa (barra)") == "60 s"
-    assert ods_ops.get_rest_interval("Rosca de punho atrás das costas (barra)") == "60 s"
-    assert ods_ops.get_rest_interval("Tríceps testa") == "60 s"
-    assert ods_ops.get_rest_interval("Elevação lateral") == "60 s"
+    assert ods_ops.get_rest_interval("Remada curvada (barra)") == "2 min"
+    assert ods_ops.get_rest_interval("Desenvolvimento (barra em pé)") == "2 min"
+    assert ods_ops.get_rest_interval("Supino inclinado (barra)") == "2 min"
+    assert ods_ops.get_rest_interval("Rosca inversa (barra)") == "1 min"
+    assert ods_ops.get_rest_interval("Rosca de punho atrás das costas (barra)") == "1 min"
+    assert ods_ops.get_rest_interval("Tríceps testa") == "1 min"
+    assert ods_ops.get_rest_interval("Elevação lateral") == "1 min"
     assert ods_ops.get_rest_interval("Exercicio desconhecido") == "2 min"
     assert (
         ods_ops.format_loading_note("Tríceps testa", 18)
@@ -117,7 +117,6 @@ def main():
     original_ods_session = ods_ops.SESSION_FILE
     original_poller_session = telegram_poller.SESSION_FILE
     original_send = telegram_poller.send
-    original_telegram_call = telegram_poller.telegram_call
     mensagens = []
 
     with tempfile.TemporaryDirectory(prefix="limulus-regras-") as temp_dir:
@@ -131,7 +130,6 @@ def main():
             ods_ops.SESSION_FILE = test_session
             telegram_poller.SESSION_FILE = test_session
             telegram_poller.send = lambda text, **kwargs: mensagens.append(text)
-            telegram_poller.telegram_call = lambda *args, **kwargs: (False, "teste sem rede")
 
             db_ops.init_db()
             conn = sqlite3.connect(test_db)
@@ -270,9 +268,9 @@ def main():
             assert len(plan_b["exercises"]) == 2
 
             telegram_poller.handle_plans()
-            assert "📍 B: 2 quests ⭐ <b>mapa atual</b>" in mensagens[-1]
+            assert "<b>B</b> (atual)" in mensagens[-1]
             telegram_poller.handle_select_plan("/plano A")
-            assert "Mapa escolhido: <b>A</b>" in mensagens[-1]
+            assert "Plano: <b>A</b>" in mensagens[-1]
             assert db_ops.get_active_training_plan()["name"] == "A"
 
             treino_a = db_ops.create_session("2026-06-08", "A")
@@ -315,10 +313,9 @@ def main():
                 == "barra reta 2,50 m 9kg + 29kg de anilhas"
             )
             telegram_poller.handle_training_b()
-            assert "10 rodadas · ⏳ 60 s de descanso" in mensagens[-1]
+            assert "10 rodadas, 1 min de descanso" in mensagens[-1]
             assert "Treino B - garagem" not in mensagens[-1]
             assert "Farmer walk ida e volta" in mensagens[-1]
-            assert "carga 34 kg" in mensagens[-1]
             assert "2 barras de 40 cm + 17kg por mao" in mensagens[-1]
 
             legacy_db = temp_path / "legado.db"
@@ -372,11 +369,10 @@ def main():
             assert db_ops.count_filled([]) == 0
 
             telegram_poller.handle_exercises()
-            assert "ARSENAL DO MAPA ATUAL" in mensagens[-1]
             assert "Supino reto" in mensagens[-1]
 
             telegram_poller.handle_volume()
-            assert "TREINO DE CADA MÚSCULO" in mensagens[-1]
+            assert "Séries do treino atual" in mensagens[-1]
             assert "Peitoral" in mensagens[-1]
 
             session_id = db_ops.create_session("2026-06-09")
@@ -403,24 +399,22 @@ def main():
             test_session.write_text(json.dumps(session), encoding="utf-8")
 
             telegram_poller.handle("/desfazer", session)
-            assert mensagens[-1] == "↩ Nenhum turno para desfazer ainda."
+            assert mensagens[-1] == "Nada para desfazer."
 
             telegram_poller.handle("carga invalida", session)
-            assert "Golpe manual não entendido" in mensagens[-1]
+            assert "Envie o peso de cada lado" in mensagens[-1]
 
             telegram_poller.handle("40 9", session)
-            assert "TREINO CONCLUÍDO" in mensagens[-2]
-            assert "Dano total: <b>600 kg</b>" in mensagens[-2]
-            assert "VITÓRIA" in mensagens[-1]
+            assert mensagens[-1] == "Treino feito"
 
             telegram_poller.handle("42 8", session)
-            assert mensagens[-1] == "🏆 As quests de hoje já foram vencidas. Veja /status."
+            assert mensagens[-1] == "Treino feito"
 
             telegram_poller.handle("/status", session)
-            assert "Todas as quests de hoje estão vencidas (1/1)" in mensagens[-1]
+            assert mensagens[-1] == "Treino feito"
 
             telegram_poller.handle("/desfazer", session)
-            assert "Turno desfeito" in mensagens[-2]
+            assert "Agachamento com barra nas costas" in mensagens[-1]
             assert db_ops.count_filled([log_id]) == 0
 
             telegram_poller.handle("40 9", session)
@@ -435,7 +429,6 @@ def main():
             ods_ops.SESSION_FILE = original_ods_session
             telegram_poller.SESSION_FILE = original_poller_session
             telegram_poller.send = original_send
-            telegram_poller.telegram_call = original_telegram_call
             gc.collect()
 
 

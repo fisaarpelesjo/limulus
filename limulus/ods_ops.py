@@ -101,28 +101,29 @@ DISPLAY_NAMES = {
     "Triceps testa": "Tríceps testa",
 }
 
+# Descanso tem so dois valores: 2 min nos compostos e 1 min nos isolados.
 REST_INTERVALS = {
-    "Agachamento com barra nas costas": "3 min",
+    "Agachamento com barra nas costas": "2 min",
     "Agachamento Zercher": "2 min",
-    "Agachamento sumô com barra à frente": "90 s",
+    "Agachamento sumô com barra à frente": "2 min",
     "Supino reto (barra)": "2 min",
-    "Supino reto back-off": "3 min",
-    "Supino inclinado (barra)": "90 s",
-    "Remada curvada (barra)": "90 s",
-    "Desenvolvimento (barra em pé)": "90 s",
-    "Desenvolvimento (barra em pe)": "90 s",
+    "Supino reto back-off": "2 min",
+    "Supino inclinado (barra)": "2 min",
+    "Remada curvada (barra)": "2 min",
+    "Desenvolvimento (barra em pé)": "2 min",
+    "Desenvolvimento (barra em pe)": "2 min",
     "Levantamento Terra Romeno": "2 min",
-    "Pullover (barra)": "60 s",
-    "Remada curvada alta no peito (barra)": "90 s",
-    "Rosca direta": "60 s",
-    "Elevação lateral": "60 s",
-    "Remada apoiada no banco (barras 40 cm)": "90 s",
-    "Crucifixo invertido apoiado (barras 40 cm)": "60 s",
-    "Rosca martelo (barra H)": "60 s",
-    "Rosca inversa (barra)": "60 s",
-    "Rosca de punho atrás das costas (barra)": "60 s",
-    "Tríceps testa": "60 s",
-    "Triceps testa": "60 s",
+    "Pullover (barra)": "1 min",
+    "Remada curvada alta no peito (barra)": "2 min",
+    "Rosca direta": "1 min",
+    "Elevação lateral": "1 min",
+    "Remada apoiada no banco (barras 40 cm)": "2 min",
+    "Crucifixo invertido apoiado (barras 40 cm)": "1 min",
+    "Rosca martelo (barra H)": "1 min",
+    "Rosca inversa (barra)": "1 min",
+    "Rosca de punho atrás das costas (barra)": "1 min",
+    "Tríceps testa": "1 min",
+    "Triceps testa": "1 min",
 }
 
 # Piramide crescente: a primeira serie usa 80% do alvo e a ultima e a serie
@@ -307,6 +308,23 @@ def get_rest_interval(exercise_name):
 
 def format_weight(weight):
     return str(int(weight) if weight == int(weight) else weight)
+
+
+def weight_per_side(exercise_name, weight):
+    """Anilhas em cada lado da barra, em kg, com a barra ja descontada."""
+    bar_weight = LOAD_EQUIPMENT[exercise_name]["weight"]
+    return round(max(float(weight) - bar_weight, 0.0) / 2, 2)
+
+
+def weight_from_side(exercise_name, side):
+    """Carga total gravada no banco a partir das anilhas de cada lado.
+
+    Sem equipamento fixo nao ha barra a somar: o valor ja e a carga.
+    """
+    equipment = LOAD_EQUIPMENT.get(exercise_name)
+    if equipment is None:
+        return float(side)
+    return equipment["weight"] + 2 * float(side)
 
 
 def format_loading_note(exercise_name, target_weight):

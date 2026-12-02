@@ -7,12 +7,11 @@ Este documento explica como rodar, manter e depurar a Limulus.
 1. Inicie o bot.
 2. Abra o Telegram.
 3. Envie `/gerar`.
-4. Cada exercicio chega como uma quest: siga a carga de cada golpe (piramide
-   80% -> 90% -> 100% do alvo) e use o descanso entre golpes.
-5. Depois do golpe final (a serie de topo), toque no botao de golpe com o RPE
-   dela (`🛡 Leve · RPE ≤7`, `⚔ Certeiro · RPE 8`, `🔥 Crítico · RPE 9` ou
-   `💀 No limite · RPE 10`) ou envie a carga total dela.
-6. Use `/status` para ver progresso.
+4. Cada exercicio chega numa mensagem com o peso de cada lado por serie, as
+   repeticoes e o descanso.
+5. Depois da ultima serie, toque no RPE dela (7 a 10). Se usou outro peso, envie
+   o de cada lado e o RPE (`10 8`).
+6. Use `/status` para rever o exercicio atual.
 7. Use `/desfazer` se registrou algo errado.
 8. Pare o bot com `Ctrl+C`.
 
@@ -71,27 +70,15 @@ TELEGRAM_TOKEN=seu_token_real
 /volume         Mostra estimativa de volume
 /status         Mostra progresso
 /desfazer       Limpa o ultimo registro
-/menu           Menu do heroi em botoes
-/perfil         Ficha do personagem (imagem e texto)
-/chefes         Chefes e HP restante ate o proximo rank
-/semana         Mapa da semana e missoes
-/missoes        Missoes da semana
-/conquistas     Conquistas
-/bestiario      Galeria dos inimigos enfrentados
-/diario         Diario de aventura
-/loja           Loja; /loja coringa compra um coringa extra
-/pausa N        Pausa de N dias; /pausa fim volta
-/app            Abre a ficha completa no Mini App
 /ajuda          Mostra ajuda
 ```
 
 Entrada de carga:
 
 ```text
-80
-80 8
-80,5
-80,5 8
+10
+10 8
+10,5 8
 ```
 
 Use `/prever` quando quiser conferir formato, alvo e descanso sem iniciar uma
@@ -103,16 +90,7 @@ historico de Terra Romeno e Remada curvada, sem depender do plano ativo, mostra
 a montagem da carga e nao cria sessao, logs, `session.json` nem registros de
 RPE.
 
-Ao registrar o ultimo exercicio, o bot envia automaticamente "🏆 TREINO
-CONCLUÍDO · TODAS AS QUESTS VENCIDAS!", com uma linha por quest e o
-"📊 RELATÓRIO" da sessao. Nao e necessario executar outro comando.
-
-Depois vem a tela de vitoria do jogo (EXP, ouro, missoes, chefes,
-conquistas e level up, com imagem e, no level up, um GIF animado e a fanfarra
-em audio, que precisa ser tocada) e o HUD
-fixado no topo do chat e atualizado. Em lesao, doenca ou viagem, use
-`/pausa N` para proteger a sequencia e `/pausa fim` ao voltar. As imagens
-exigem `pillow` (em `requirements.txt`); sem ele o jogo segue so em texto.
+Ao registrar o ultimo exercicio, o bot envia `Treino feito`.
 
 Planos de treino:
 
@@ -204,10 +182,7 @@ O `/gerar` mostra descanso fixo sugerido por exercicio. Use esses tempos como
 base para preservar a qualidade tecnica:
 
 ```text
-Agachamento com barra nas costas e back-off: 3 min
-Agachamento Zercher, supino reto e terra romeno: 2 min
-Supino inclinado, remada curvada, desenvolvimento, remada curvada alta no peito, remada apoiada no banco e agachamento sumô: 90 s
-Triceps testa, roscas, pullover e elevacao lateral: 60 s
+Triceps testa, roscas, pullover, elevacao lateral e crucifixo invertido apoiado: 1 min
 Demais exercicios: 2 min
 ```
 
@@ -348,7 +323,7 @@ Possiveis causas:
 - token de outro bot
 - updates antigos no Telegram
 
-### `⚔ Nenhuma batalha em andamento. Toque em ⚔ Iniciar treino.`
+### `Nenhum treino aberto. Toque em Iniciar treino.`
 
 Voce enviou carga antes de gerar treino, ou `session.json` foi apagado.
 

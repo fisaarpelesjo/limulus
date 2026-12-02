@@ -9,9 +9,9 @@ Entregue: fluxo de treino por botoes, carga exibida vinculada ao clique,
 protecao contra duplicidade, inicio/fim persistidos e resumo com duracao.
 Tambem entregues: piramide crescente por serie e conversao de carga por
 repeticoes (schema 14) e divisao de segunda a sexta em cinco planos A a E com
-rotacao automatica (schema 15). O jogo estilo JRPG (fases 1 a 3) e o Mini App
-no GitHub Pages foram entregues em 2026-11-23 (schema 16); os numeros do jogo
-ainda precisam ser calibrados com o uso real.
+rotacao automatica (schema 15). O jogo estilo JRPG e o Mini App,
+entregues em 2026-11-23, foram removidos em 2026-12-02: o usuario quer so o
+necessario para treinar.
 
 Pendente priorizado: volume real da piramide no dashboard (ver abaixo).
 
@@ -29,11 +29,7 @@ ou manter tarefas ja concluidas como se ainda fizessem parte da fila.
 - testar mudancas sem alterar o banco ou a sessao reais
 - manter interface e documentacao em PT-BR
 - evitar novos aliases e exigir `/` nos comandos textuais do Telegram
-- no jogo, premiar constancia e RPE certo, nunca tonelagem ou "fazer mais",
-  para nao incentivar series de lixo nem carga exagerada; sequencia semanal com
-  coringas e pausa, sem punir falta ou descanso (Hevy, Strava, Duolingo;
-  reserva de emergencia de Sharif e Shu); forca como eixo separado, relativa
-  ao peso corporal (Symmetric Strength, Liftoff)
+- mensagens do bot com o minimo de texto; nao reintroduzir elementos de jogo
 
 ## Novas Propostas
 
@@ -519,15 +515,8 @@ Antes de adicionar um item:
 
 ### App Android (PWA Instalavel)
 
-**Ideia registrada em 2026-11-23, para depois do jogo estabilizar:** ter um
+**Ideia registrada em 2026-11-23:** ter um
 app no Android alem do Telegram.
-
-**Primeiro passo entregue em 2026-11-23:** o Mini App do Telegram
-(`docs/app/index.html`, publicado pelo GitHub Pages em
-`https://fisaarpelesjo.github.io/limulus/app/`) mostra a ficha completa do
-personagem dentro do Telegram, sem servidor proprio: o estado vai no
-fragmento `#d=` da URL, entao a pagina e so leitura e depende do bot para
-gerar o link. Os passos abaixo continuam pendentes.
 
 **Proximo passo:** uma PWA servida pela VPS (caminho preferido),
 instalavel na tela inicial e, se for preciso um `.apk`, empacotada com
@@ -538,6 +527,15 @@ API leve na VPS e le o mesmo SQLite, convivendo com o bot.
 acesso (o bot hoje se protege pelo chat) e se havera notificacoes push.
 
 ## Historico De Entregas
+
+### 2026-12-02
+
+- jogo JRPG removido por completo (imagens, EXP, loja, chefes, missoes, Mini App
+  e secao do dashboard); as tabelas do schema 16 ficam sem uso
+- card com o peso de cada serie por lado da barra, repeticoes e descanso; botoes
+  de RPE 7 a 10; `Treino feito` no fim, sem relatorio
+- entrada manual passou a ser o peso de cada lado (`10 8`), nao a carga total
+- descanso so de 1 ou 2 min
 
 ### 2026-11-23
 

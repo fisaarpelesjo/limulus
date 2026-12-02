@@ -34,9 +34,9 @@ No schema atual, `training_sessions` usa `id`, `date` e `training_type`; nao
 assumir coluna `plan_name`. Desde o schema 13, `started_at` e `completed_at`
 existem e podem ser nulos em sessoes historicas. Desde o schema 15,
 os planos sao `A` a `E` (segunda a sexta, rotacao automatica) e `Forca`
-(antigo `A` do schema 13, inativo). Desde o schema 16, o jogo guarda o que
-nao da para derivar do historico em `jogo_estado`, `jogo_compras` e
-`jogo_pausas`.
+(antigo `A` do schema 13, inativo). O schema 16 criou
+`jogo_estado`, `jogo_compras` e `jogo_pausas` para o jogo JRPG, removido em
+2026-12-02; as tabelas ficam no banco sem uso, para nao apagar dados.
 `training_logs.weight` guarda a carga da serie de topo. `training_logs`
 usa `exercise_name` para o nome do exercicio, nao `exercise`, e nao possui
 `logged_at`; usar `session_id`, `sort_order` e `id` para ordenar logs.
@@ -88,9 +88,9 @@ ajudarem a clareza, mas devem ser acompanhados de contexto em portugues sempre
 que forem visiveis ao usuario ou na documentacao.
 
 Comandos textuais do Telegram devem usar somente os nomes oficiais em PT-BR e
-exigir `/`, exceto os textos exatos do teclado "⚔ Iniciar treino" e
-"🍖 Ver dieta". Nao aceitar outros aliases em ingles ou nomes sem barra.
-Comando invalido sem sessao ativa responde com o teclado de inicio, para que um
+exigir `/`, exceto os textos exatos do teclado "Iniciar treino" e
+"Ver dieta". Nao aceitar outros aliases em ingles ou nomes sem barra.
+Comando invalido responde com o teclado de inicio, para que um
 teclado antigo no celular seja substituido.
 
 ## Sincronizacao Das Instrucoes De Agentes
@@ -128,8 +128,6 @@ invalido encerra o polling com erro claro. O `getUpdates` usa long polling
 passam pela sessao HTTP `telegram_poller.HTTP` (`requests.Session`), que
 reaproveita a conexao; por isso o clique no RPE e processado na hora. Testes
 que simulam a rede devem substituir `telegram_poller.HTTP.get/post`.
-As chamadas de rede do jogo passam por `telegram_poller.telegram_call`;
-testes do jogo devem substituir essa funcao.
 
 Comandos principais:
 
@@ -149,19 +147,8 @@ Comandos principais:
 - `/cintura`
 - `/status`
 - `/desfazer`
-- `/perfil`
-- `/menu`
-- `/chefes`
-- `/semana`
-- `/missoes`
-- `/conquistas`
-- `/bestiario`
-- `/diario`
-- `/loja` e `/loja coringa`
-- `/pausa N` e `/pausa fim`
-- `/app`
 - `/ajuda`
-- `80` ou `80 8` para registrar carga e RPE opcional
+- `10` ou `10 8` para registrar o peso de cada lado da barra e o RPE opcional
 
 Todos os comandos textuais exigem `/`. Entradas numericas de carga e RPE nao
 usam barra.
@@ -170,67 +157,32 @@ usam barra.
 
 Fluxo:
 
-Formato de quest (tom JRPG): cada exercicio do treino e uma quest contra um
-inimigo da familia do grupo muscular principal do exercicio
-(`jogo.FAMILIA_POR_GRUPO` -> `jogo.FAMILIAS_INIMIGOS`, 6 inimigos base por
-familia, 48 bases em 4 tiers = 192 inimigos);
-`jogo.inimigo_do_exercicio(grupos, exercicio, dia, nivel)` sorteia a base e o
-tier por `zlib.crc32("data|exercicio")`, estavel no dia e diferente de um
-dia para o outro; o tier sai entre os liberados pelo nivel do heroi (antes
-da sessao, via `_nivel_heroi`, com cache de 60 s), com 8% de chance de um
-acima; sem grupo mapeado, familia "outros". Inicio "⚔ BATALHA
-INICIADA!" com plano, dia da semana (`jogo.DIAS_SEMANA_LONGOS`), data, hora e
-numero de quests, seguido da imagem `render_encontro` com a fila de inimigos;
-retomada "⚔ Batalha em andamento — quest i/n"; `/status` "⚔ Batalha em
-andamento — i/n quests completas" ou "🏆 Todas as quests de hoje estão
-vencidas"; `/desfazer` "↩ Turno desfeito: NOME". Todos os textos do bot
-seguem o estilo JRPG: `/ajuda` e o "📜 GRIMÓRIO DE COMANDOS" em secoes
-(Batalha, Herói, Mapas e arsenal, Corpo e provisões); `/prever` "🔮 VISÃO DO
-ORÁCULO" (com o inimigo de cada exercicio); `/treinob` "🏚 MISSÃO NA
-GARAGEM"; `/exercicios` "📋 ARSENAL DO MAPA ATUAL"; `/volume` "📊 TREINO DE
-CADA MÚSCULO"; `/planos` "🗺 MAPAS DE TREINO" e `/plano` "🗺 Mapa
-escolhido"; `/dashboard` "📈 CRÔNICA ATUALIZADA"; `/dieta` "🍖 PROVISÕES DO
-DIA"; `/peso` e `/cintura` "📏 PESO DO HERÓI" e "📏 CINTURA DO HERÓI";
-`/aquecimento` "🔥 RITUAL DE AQUECIMENTO". Erros comecam com ⚠ e continuam
-dizendo o motivo concreto (por exemplo "⚠ Golpe manual não entendido. Use
-80 8...").
+Mensagens do bot: o minimo de texto possivel, so o necessario para treinar. Sem
+jogo, emoji, saudacao, resumo, peso total ou relatorio. O estilo JRPG foi
+removido em 2026-12-02 a pedido do usuario; nao reintroduzir.
 
-Conclusao (`send_completion`): "🏆 TREINO CONCLUÍDO · TODAS AS QUESTS
-VENCIDAS!" com inicio, fim e duracao; "📜 QUESTS n/n" com uma linha ✅ por
-quest (exercicio, inimigo com o tier sorteado com o nivel de antes da sessao,
-carga e golpe, `_linhas_quests`); e o
-"📊 RELATÓRIO" (`_format_battle_report`, numeros de
-`db_ops.get_session_summary`): Dano total (volume), Esforço médio (RPE
-medio), Contra a última batalha igual (diferenca de volume para a sessao
-compativel), Ficaram mais fortes (aumentos), Dominados (consolidacoes),
-Firmes no RPE 9, Recuo tático (reducoes) e Recordes.
+- Uma mensagem por exercicio (`_format_current_exercise`): nome, uma linha por
+  serie (`1 set  6 kg em cada lado`), repeticoes e descanso.
+- O peso exibido e o de anilhas em cada lado da barra, com a barra descontada
+  (`ods_ops.weight_per_side`). Nos exercicios `per_hand` e o de cada ponta da
+  barrinha. Sem equipamento em `LOAD_EQUIPMENT`, mostra a carga.
+- A entrada manual `10 8` e peso de cada lado e RPE da serie de topo;
+  `ods_ops.weight_from_side` converte para a carga total.
+  `training_logs.weight` continua guardando a carga total.
+- Botoes `7`, `8`, `9` e `10` (`_botoes_rpe`) gravam o RPE da serie de topo e a
+  carga alvo. O clique tira os botoes, acrescenta `RPE n` ao card e envia o
+  proximo exercicio. Sem carga alvo, o card pede o peso.
+- No fim, `send_completion()` envia so `Treino feito`.
+- O teclado "Iniciar treino" / "Ver dieta" fica sempre visivel. Os rotulos
+  antigos com emoji ainda sao aceitos, porque o teclado antigo continua aberto
+  no celular ate o bot enviar o novo.
+- `/status` e "Iniciar treino" reenviam o exercicio atual; `/desfazer` limpa o
+  ultimo registro e reenvia o exercicio; `/prever` junta os cards do proximo
+  treino sem gravar nada; `/volume` mostra as series por musculo do plano ativo.
 
-Cada quest (`send_current_exercise(ex, exercises)`) sai como foto da tela de
-batalha (`jogo_visual.render_batalha`; o `file_id` fica em `_CACHE_BATALHA`
-para reenviar a mesma tela na hora) com o card na legenda (`_send_batalha`);
-se a imagem falhar, o card vai como mensagem de texto. Card
-(`_format_current_exercise`): header `⚔ QUEST i/n · NOME` e "👹 Derrote o
-<inimigo>!"; "📜 Objetivo: N golpes de R repetições"; uma linha por serie da
-piramide, `⚔ Golpe k · X kg de anilhas (total Y kg)` e `🎯 Golpe final` na
-serie de topo (sem equipamento fixo, so `X kg`; com `per_hand`, `por mão`);
-footer "⏳ Descanso entre golpes", "🏋 Barra ..." e "🎯 Depois do golpe final,
-como foi?". Sem alvo, o card pede a primeira carga manualmente. Botoes 2x2 de
-golpe (`_botoes_golpe`, `jogo.GOLPES_RPE`): "🛡 Leve · RPE ≤7", "⚔ Certeiro ·
-RPE 8", "🔥 Crítico · RPE 9" e "💀 No limite · RPE 10", gravados como 7, 8, 9
-e 10; nao ha botao sem RPE. O clique mostra o aviso "Golpe registrado! ⚔" e
-edita a legenda (`editMessageCaption`, quando a mensagem e foto) ou o texto
-(`editMessageText`) com "💥 <Golpe>! X kg · RPE n" e "✅ Quest completa:
-<inimigo> derrotado! +N EXP" (`_format_quest_result`; EXP = 10 x aderencia do
-RPE). A lista de `/prever` continua em texto: `3 golpes de 12 · 65→73→82 kg · ⏳ 2 min`.
-
-1. `/gerar` e "⚔ Iniciar treino" iniciam uma sessao ou retomam a atual. Enviam
-   "⚔ BATALHA INICIADA!" (plano, dia, data/hora de Brasilia e numero de
-   quests), a imagem de encontro e a primeira quest, sem a lista completa.
-   O teclado de inicio some durante o treino e retorna ao concluir.
-   Os botoes de golpe registram a carga total exibida com RPE 7, 8, 9 ou 10 e
-   avancam para a proxima quest. Nao ha botao sem RPE.
-   Sem alvo, pedir a primeira carga manualmente.
-2. O card da quest mostra as cargas da piramide a partir do alvo, calculado pela ultima carga registrada e pelo RPE, e o descanso.
+1. `/gerar` e "Iniciar treino" iniciam uma sessao ou retomam a atual e enviam
+   o card do exercicio atual.
+2. O card mostra o peso de cada serie por lado da barra, as repeticoes e o descanso.
 3. `/prever` mostra a lista em texto sem criar sessao, logs ou `session.json`.
 4. `/treinob` mostra um Treino B de garagem sem criar sessao, logs ou
    `session.json`; os pesos unicos sao calculados pelos alvos de Terra Romeno
@@ -240,148 +192,20 @@ RPE). A lista de `/prever` continua em texto: `3 golpes de 12 · 65→73→82 kg
 7. `session.json` e validado contra o SQLite ao ser carregado. Se estiver
    ausente, corrompido ou antigo, o bot reconstrui a sessao mais recente com
    logs pendentes; sessoes completas nao sao reabertas.
-8. Ao registrar o ultimo exercicio, o bot envia a conclusao com as quests
-   vencidas e o "📊 RELATÓRIO" (formato acima).
+8. Ao registrar o ultimo exercicio, o bot envia `Treino feito`.
 9. `/planos` lista modelos cadastrados e `/plano NOME` seleciona o plano usado
    por `/gerar`, `/prever`, `/exercicios` e `/volume`. Ao concluir uma sessao
    do plano ativo A ou B, o bot ativa o outro automaticamente.
-10. `/dashboard` atualiza `temp/dashboard-treino.html` e responde com horario,
-   ultima sessao, volume e RPE medio geral, sem expor caminho local.
-11. `/dieta` e o teclado "🍖 Ver dieta" listam os alimentos de `diet_entries`
+10. `/dashboard` atualiza `temp/dashboard-treino.html` e responde
+    `Dashboard atualizado`, sem expor caminho local.
+11. `/dieta` e o teclado "Ver dieta" listam os alimentos de `diet_entries`
     agrupados por refeicao e comparam os totais de calorias, proteina,
     carboidrato e gordura com as metas de `diet_targets`, sem criar sessao,
     logs ou alterar o banco.
-12. `/peso VALOR` registra o peso corporal com data e `/peso` consulta o valor
-    atual, a variacao anterior e as ultimas medicoes.
+12. `/peso VALOR` registra o peso corporal com data e `/peso` lista as
+    ultimas medicoes.
 13. `/cintura VALOR` registra a circunferencia da cintura em centimetros e
-    `/cintura` consulta o valor atual, a variacao e as ultimas medicoes.
-
-### `limulus/jogo.py`
-
-Camada de jogo no estilo JRPG (fases 1 a 3 entregues). EXP, nivel, titulo,
-classe, atributos, chefes, conquistas, missoes, ouro, sequencia e diario sao
-calculados a partir das sessoes concluidas no SQLite (`calcular()`): mudar uma
-regra recalcula o historico inteiro sem migracao. So o que nao da para derivar
-fica nas tabelas do schema 16: `jogo_compras` (loja), `jogo_pausas` (pausas
-declaradas) e `jogo_estado` (chave/valor, por exemplo `hud_mensagem`).
-
-- EXP: sessao concluida 50; cada exercicio 10 vezes a aderencia ao RPE (8 ou
-  9 = 1,0; 7 ou menos = 0,5; 10 = 0,3; sem RPE = 0,5); recorde de carga com
-  RPE ate 9 vale 20, no maximo um por exercicio por semana; semana cumprida
-  (5 treinos de segunda a domingo) vale 100; missao semanal vale 50.
-- Nivel: `exp_para_nivel(N) = round(100 * (N - 1) ** 1.8)`, maximo 99, com
-  titulos por faixa (Aprendiz, Escudeiro, Soldado, Cavaleiro, Paladino,
-  Campeao, Heroi, Lenda).
-- Ouro: 10 por sessao, 5 por recorde, 25 por semana cumprida e 20 por missao.
-  `LOJA` vende o coringa extra por 150 de ouro (`comprar()`, grava em
-  `jogo_compras`).
-- Sequencia: semanas seguidas cumpridas; semana incompleta gasta um coringa
-  (2 por mes, pelo mes da segunda-feira, depois os comprados) e mantem a
-  sequencia sem somar; sem coringa, zera. Semana com pausa declarada
-  (`/pausa N`, ate `PAUSA_MAXIMA_DIAS` = 90) e neutra.
-- Missoes: 3 por semana em rodizio fixo pela data (`MISSOES`); premiam
-  qualidade (RPE registrado, sessao inteira no RPE 8-9, recorde com RPE ate 9,
-  constancia), nunca "fazer mais".
-- Conquistas: lista fixa em `CONQUISTAS` (inclui o bestiario: 12, 24 e 192
-  inimigos diferentes e um Lendário), cada uma com a data da sessao que a desbloqueou.
-- Chefes (`PADROES`): um por padrao de movimento (Empurrar, Agachar, Quadril,
-  Puxar, Ombro), com ranks Ferro, Bronze, Prata, Ouro, Platina e Diamante pela
-  razao 1RM estimado (Epley) / peso corporal. Os limites sao aproximacoes de
-  padroes publicos de forca para homens (strengthlevel.com, Symmetric
-  Strength), servem ao jogo e nao como avaliacao. HP = distancia ate o
-  proximo rank.
-- Atributos de 1 a 99: FOR (forca relativa nos chefes), VIG (series efetivas
-  por musculo, RPE 7 a 9) e DIS (presenca e RPE 8-9 nas ultimas 8 semanas).
-  Classe pelo atributo dominante (FOR Guerreiro, VIG Barbaro, DIS Monge), com
-  nome que evolui nos niveis 10 e 30.
-- Diario: uma linha por sessao (ultimas 30 no estado).
-- Quests do treino: `FAMILIAS_INIMIGOS` tem 8 familias de 6 inimigos base
-  (peito, pernas, posterior, costas, ombros, triceps, bracos e outros; 48 em
-  `BASES_INIMIGOS`). Cada base tem 4 tiers (`TIERS`: comum, Elite,
-  Ancestral, Lendário), liberados nos niveis `NIVEL_DO_TIER` = 1, 10, 25 e
-  45; `TODOS_OS_INIMIGOS` sao os 192 nomes com tier (`nome_com_tier` gera
-  "Golem de Ferro · Elite", `separar_tier` desfaz, `tier_maximo(nivel)` diz
-  o maior liberado). `FAMILIA_POR_GRUPO` liga o grupo muscular a familia e
-  `familia_do_exercicio(grupos)` escolhe pelo grupo principal (sem grupo
-  mapeado, "outros"). `inimigo_do_exercicio(grupos, exercicio, dia, nivel)`
-  sorteia por `zlib.crc32("data|exercicio")` a base e o tier, uniforme entre
-  os liberados, com `CHANCE_RARO` = 8% de vir um tier acima quando sai o
-  maior liberado. O historico sorteia cada sessao com o nivel de antes dela,
-  igual a batalha. `estado["inimigos_derrotados"]` conta cada nome com tier
-  enfrentado. Conquistas do bestiario (tambem no catalogo de
-  `docs/app/index.html`): `bestiario_12` (12 diferentes), `bestiario_24`
-  "Domador de feras" (24 diferentes), `bestiario_lendario` (um Lendário) e
-  `bestiario_completo` (os 192).
-  `GOLPES_RPE`
-  define os botoes de golpe (rotulo, valor gravado, nome do golpe),
-  `nome_do_golpe(rpe)` o nome usado na confirmacao e `DIAS_SEMANA_LONGOS` o
-  dia da mensagem de inicio.
-- Textos HTML do Telegram: `formatar_vitoria`, `formatar_perfil`,
-  `formatar_chefes`, `formatar_semana`, `formatar_missoes`,
-  `formatar_conquistas`, `formatar_diario`, `formatar_loja` e `formatar_hud`
-  (mensagem fixada no topo do chat).
-- `exportar_para_app()` / `exportar_json_app()` geram o JSON compacto do Mini
-  App; o estado de cada dia da semana vira um codigo de `CODIGOS_DIA`
-  (`f` feito, `h` hoje, `p` pendente, `x` perdido, `d` descanso, `z` pausa).
-
-Falha no calculo do jogo so gera log e nunca interrompe o treino. Testes:
-`python tests/jogo_test.py`, `python tests/jogo_visual_test.py` e
-`python tests/app_test.py`.
-
-### `limulus/jogo_visual.py` e `limulus/jogo_sprites.py`
-
-Telas do jogo em PNG com Pillow, no estilo de janela de menu JRPG azul
-classica: `render_ficha`, `render_vitoria`, `render_chefes`,
-`render_semana`, `render_batalha` (cena da quest: inimigo a esquerda, heroi a
-direita, sem cargas na imagem), `render_encontro` (fila de inimigos do
-treino), ambas com a etiqueta do tier (`etiqueta_tier`), e
-`render_bestiario` (grade 6x8 das 48 bases, uma familia por linha, cada
-celula nas cores do maior tier visto ou em silhueta "???", com 4 marcadores
-de tier e cabecalho "X/48 espécies N/192"), desenhadas em 320 px de
-largura e ampliadas por vizinho mais proximo. `render_level_up_gif` gera um
-GIF animado de LEVEL UP (16 quadros, cerca de 2 s, em loop, 480 px), que o
-Telegram toca sozinho. `jogo_sprites.py` guarda a pixel art original (herois
-por classe e estagio, as 48 bases de inimigo em `BASES_INIMIGOS` via
-`sprite_do_inimigo`, e icones). Os tiers sao troca de paleta programatica
-(`paleta_do_tier`): Elite carmesim, Ancestral violeta e Lendário dourado com
-aura de 1 px. Atencao: `jogo_sprites.TODOS_OS_INIMIGOS` e alias das 48
-bases, enquanto `jogo.TODOS_OS_INIMIGOS` sao os 192 nomes com tier e uma fonte bitmap propria, porque a fonte
-`load_default` do Pillow nao tem os acentos do portugues; os acentos sao
-compostos pela decomposicao NFD. `pillow` esta em `requirements.txt`; sem ele
-o bot segue so em texto. `LIMULUS_AMOSTRAS=<pasta> python
-tests/jogo_visual_test.py` grava PNGs de amostra para conferir o visual.
-
-### Jogo no Telegram e Mini App
-
-- Ao concluir o treino, `send_victory(session_id, resultado=None)` (reusa o
-  `resultado_da_sessao` ja calculado pela conclusao) envia a tela de vitoria
-  depois do
-  resumo: a barra de EXP enche por edicoes da mesma mensagem
-  (`PAUSA_ANIMACAO` = 0,35 s), com efeito de confete `EFEITO_FESTA` em level
-  up ou semana completa (sem o efeito se o Telegram recusar); depois envia a
-  imagem `render_vitoria`; no level up, o GIF `render_level_up_gif` por
-  `send_level_up_animation` (`sendAnimation`, toca sozinho) e depois o som
-  `limulus/assets/jogo/level_up.ogg` como voz (fanfarra chiptune original de
-  1,4 s; o Telegram nao toca som sozinho, por isso a legenda do GIF pede
-  para tocar o audio); e
-  atualiza o HUD fixado (`atualizar_hud`, id em `jogo_estado.hud_mensagem`).
-- Comandos do jogo: `/menu` (menu inline `MENU_JOGO`, callbacks `menu:*`),
-  `/perfil`, `/chefes`, `/semana`, `/missoes`, `/conquistas`, `/bestiario`
-  (galeria `render_bestiario` e lista por familia com ⚪🔴🟣🟡 por tier e
-  total N/192, botao
-  "📕 Bestiário" `menu:bestiario`), `/diario`, `/loja` e `/loja coringa`,
-  `/pausa N` e `/pausa fim`, `/app`.
-- Todas as chamadas de rede do jogo (texto com efeito, fotos, voz, edicoes,
-  fixar mensagem) passam por `telegram_poller.telegram_call(method, payload,
-  files=None)`, que devolve `(ok, resultado)`. Testes devem substituir
-  `telegram_call` para nunca falar com a rede.
-- Mini App: `/app` e o botao "🎮 Abrir app" abrem `APP_URL`
-  (`https://fisaarpelesjo.github.io/limulus/app/`) por um botao `web_app`.
-  A pagina e `docs/app/index.html`, publicada pelo GitHub Pages a partir de
-  `docs/` (com `docs/.nojekyll`). O estado vai so no fragmento
-  `#d=<base64url do JSON>`, que nunca chega ao servidor; a pagina nao faz
-  fetch, nao guarda dados e mostra uma demonstracao sem fragmento valido.
-- O dashboard local tem a secao "Ficha do personagem" com o mesmo estado.
+    `/cintura` lista as ultimas medicoes.
 
 ### `limulus/ods_ops.py`
 
@@ -458,15 +282,13 @@ Regras importantes:
   (barra)` tem alvo inicial de 41 kg quando ainda nao houver historico proprio;
   depois disso usam a progressao por RPE.
 - `target_weight` fica em `session.json`.
-- `rest_interval` fica em `session.json` e aparece no card de cada quest (`⏳ Descanso entre golpes`).
-- Descansos (`REST_INTERVALS`): agachamento com barra nas costas e supino reto
-  back-off 3 min; Agachamento Zercher, supino reto e Terra Romeno 2 min; supino
-  inclinado, remada curvada, desenvolvimento, remada curvada alta no peito e
-  agachamento sumô 90 s; triceps testa, rosca inversa, rosca de punho, pullover,
-  elevacao lateral, rosca direta e rosca martelo 60 s; remada apoiada no
-  banco 90 s e crucifixo invertido apoiado 60 s; demais 2 min.
+- `rest_interval` fica em `session.json`.
+- O descanso tem so dois valores (`REST_INTERVALS`), 2 min nos compostos e 1 min
+  nos isolados: 1 min em triceps testa, roscas, pullover, elevacao lateral e
+  crucifixo invertido apoiado; 2 min em todos os demais. O card le sempre
+  `get_rest_interval()`, nao o valor salvo em `session.json`.
 - `Rosca de punho atrás das costas (barra)` usa 3x15 e alvo inicial de 11 kg.
-- `loading_note` fica em `session.json` quando houver equipamento fixo; o card da quest mostra a montagem por golpe (`X kg de anilhas (total Y kg)`) e a linha `🏋 Barra ...`, e a observacao em texto so aparece no `/treinob`, nunca na lista `/exercicios`.
+- `loading_note` fica em `session.json` quando houver equipamento fixo; o texto so aparece no `/treinob`. Os cards usam `weight_per_side()`.
 - Nomes visiveis no bot e dashboard podem usar `ods_ops.get_display_name()` para
   ocultar qualificadores como `(barra)`, `(barra H)` e `(barra em pé)`. Nao
   renomear os nomes canonicos no SQLite para isso, pois eles sao usados no
@@ -478,9 +300,8 @@ Regras importantes:
   `barra reta 2,20 m 11kg + Xkg de anilhas`.
 - `Tríceps testa`, `Pullover (barra)` e `Rosca direta` usam barra W de 6 kg; a observacao deve mostrar carga total como `barra W 6kg + Xkg de anilhas`.
 - `LOAD_EQUIPMENT` aceita o campo opcional `per_hand`. Com ele, `format_loading_note()` devolve `barra de 40 cm em cada mao + Xkg de
-  anilhas por mao` e `_format_current_exercise()` mostra `de anilhas por mão`
-  e `(total Y kg por mão)` em cada golpe e `🏋 Barra 40 cm · 0 kg (uma em
-  cada mão)`. Usam `per_hand`: `Elevação lateral`,
+  anilhas por mao`.
+  Usam `per_hand`: `Elevação lateral`,
   `Remada apoiada no banco (barras 40 cm)` e `Crucifixo invertido apoiado (barras 40 cm)`.
 - `Rosca inversa (barra)` usa barra reta de 2,20 m e 11 kg; a observacao deve mostrar carga total como `barra reta 2,20 m 11kg + Xkg de anilhas`.
 - Manter `TREINO_EXERCISES` apenas como alias de compatibilidade.
@@ -508,8 +329,8 @@ Regras importantes:
     peso desprezivel (`weight` 0). A carga registrada e por mao e o alvo
     inicial e 2 kg por mao. Com anilha minima de 1 kg, o passo de 2 kg por mao
     equivale a 1 kg em cada ponta. `Rosca direta` usa barra W de 6 kg.
-  - `Remada apoiada no banco (barras 40 cm)` (alvo inicial 12 kg por mao, 90 s) e
-    `Crucifixo invertido apoiado (barras 40 cm)` (alvo inicial 2 kg por mao, 60 s) usam
+  - `Remada apoiada no banco (barras 40 cm)` (alvo inicial 12 kg por mao, 2 min) e
+    `Crucifixo invertido apoiado (barras 40 cm)` (alvo inicial 2 kg por mao, 1 min) usam
     o mesmo equipamento `per_hand` da elevacao lateral. `get_display_name()`
     exibe os dois sem o sufixo `(barras 40 cm)`, e os grupos musculares
     ficam em `DEFAULT_MUSCLE_GROUPS` (dorsais; deltoide posterior).
@@ -617,9 +438,6 @@ Dashboard local de volume de treino.
   quando houver componente aplicavel. O HTML gerado nao deve exigir servidor ou
   build para abrir localmente, mas pode depender da CDN oficial configurada no
   arquivo para carregar os componentes.
-- A secao "Ficha do personagem" mostra nivel, EXP, atributos, chefes,
-  missoes e conquistas de `jogo.estado_atual()`; falha no jogo so omite a
-  secao.
 - `salvar_dashboard()` escreve `temp/dashboard-treino.html`.
 - `gerar_dashboard.py` e o launcher de uso local.
 - O bot chama a mesma funcao em `/dashboard`; o comando nao cria ou altera
@@ -639,7 +457,7 @@ Dashboard local de volume de treino.
 
 - `criar_backup()` usa a API de backup do SQLite.
 - `exportar_dados()` gera JSON com versao de esquema e tabelas do projeto.
-- `EXPORT_TABLES` inclui as tabelas do jogo (`jogo_estado`, `jogo_compras`
+- `EXPORT_TABLES` inclui as tabelas sem uso do antigo jogo (`jogo_estado`, `jogo_compras`
   e `jogo_pausas`).
 - `restaurar_backup()` valida integridade, cria backup de seguranca quando o
   destino existe e substitui o banco somente depois de concluir a copia.

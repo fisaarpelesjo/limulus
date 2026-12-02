@@ -29,14 +29,6 @@ comandos fica em [`docs/comandos.md`](docs/comandos.md).
   [`limulus/db_ops.py`](limulus/db_ops.py).
 - Fonte da verdade do treino: SQLite, especialmente `training_plans` e
   `training_plan_exercises`.
-- Jogo estilo JRPG: [`limulus/jogo.py`](limulus/jogo.py) (regras),
-  `jogo_visual.py`/`jogo_sprites.py` (imagens com Pillow) e o Mini App
-  [`docs/app/index.html`](docs/app/index.html), publicado pelo GitHub Pages em
-  `https://fisaarpelesjo.github.io/limulus/app/`.
-
-O projeto foi desenhado para uso local: o bot escreve no SQLite, o dashboard le o
-mesmo banco, e os arquivos auxiliares ficam fora do versionamento quando sao
-estado de maquina.
 
 ## Arquitetura
 
@@ -53,11 +45,8 @@ estado de maquina.
 │   ├── telegram_poller.py        # bot Telegram via long polling
 │   ├── dashboard.py              # carga de dados e HTML do dashboard
 │   ├── backup_ops.py             # backup SQLite, exportacao JSON e restauracao
-│   ├── jogo.py                   # jogo estilo JRPG: EXP, nivel, chefes, missoes
-│   ├── jogo_visual.py            # telas do jogo em PNG (Pillow)
-│   ├── jogo_sprites.py           # pixel art original e fonte bitmap com acentos
 │   ├── video_ops.py              # wrapper ffmpeg para frames
-│   └── assets/                   # assets anatomicos, mapa muscular e som do jogo
+│   └── assets/                   # assets anatomicos e mapa muscular
 ├── data/
 │   └── limulus.db         # banco SQLite versionado
 ├── docs/
@@ -66,7 +55,6 @@ estado de maquina.
 │   ├── banco-de-dados.md         # detalhes de SQLite e fonte da verdade
 │   ├── bot-telegram.md           # fluxo do bot e falhas comuns
 │   ├── operacao.md               # rotina local e troubleshooting
-│   ├── app/index.html            # Mini App do jogo (GitHub Pages)
 │   └── melhorias-futuras.md      # roadmap tecnico
 ├── tests/
 │   ├── smoke_test.py
@@ -75,9 +63,6 @@ estado de maquina.
 │   ├── backup_export_test.py
 │   ├── telegram_falhas_test.py
 │   ├── video_ops_test.py
-│   ├── jogo_test.py
-│   ├── jogo_visual_test.py
-│   ├── app_test.py
 │   └── e2e_training_flow_test.py
 ├── videos/
 │   ├── entrada/                  # videos a processar
@@ -150,9 +135,6 @@ python tests/backup_export_test.py
 python tests/telegram_falhas_test.py
 python tests/video_ops_test.py
 python tests/e2e_training_flow_test.py
-python tests/jogo_test.py
-python tests/jogo_visual_test.py
-python tests/app_test.py
 ```
 
 No Linux/macOS, use `python3` se `python` apontar para Python 2.
@@ -204,10 +186,7 @@ python gerar_frames.py --todos --instalar-ffmpeg
 ## Bot Do Telegram
 
 Todos os comandos textuais exigem `/`. Entradas numericas de carga e RPE nao usam
-barra. Todos os textos do bot seguem o estilo JRPG (grimorio no `/ajuda`, visao
-do oraculo no `/prever`, missao na garagem no `/treinob`, arsenal, mapas,
-cronica, provisoes, peso e cintura do heroi, ritual de aquecimento); erros
-comecam com ⚠ e continuam dizendo o motivo concreto.
+barra. As mensagens trazem so o necessario para treinar.
 
 ```text
 /gerar          Cria uma sessao de treino no SQLite
@@ -216,30 +195,19 @@ comecam com ⚠ e continuam dizendo o motivo concreto.
 /exercicios     Lista exercicios do plano ativo
 /aquecimento    Mostra aquecimento curto de corpo todo
 /volume         Mostra series e volume por grupo muscular
-/dashboard      Atualiza temp/dashboard-treino.html e envia resumo curto
+/dashboard      Atualiza temp/dashboard-treino.html e confirma
 /planos         Lista modelos cadastrados
 /plano NOME     Seleciona o plano ativo
 /peso VALOR     Registra peso corporal em kg
-/peso           Consulta peso atual, variacao e ultimas medicoes
+/peso           Lista as ultimas medicoes
 /cintura VALOR  Registra cintura em cm
-/cintura        Consulta cintura atual, variacao e ultimas medicoes
-/status         Mostra exercicio atual e progresso
+/cintura        Lista as ultimas medicoes
+/status         Reenvia o exercicio atual
 /desfazer       Remove carga e RPE do ultimo exercicio preenchido
-/menu           Menu do heroi em botoes
-/perfil         Ficha do personagem: nivel, classe, atributos, ouro e sequencia
-/chefes         Chefes de cada movimento e HP restante ate o proximo rank
-/semana         Mapa da semana e missoes
-/missoes        Missoes da semana
-/conquistas     Conquistas desbloqueadas
-/bestiario      Galeria dos inimigos enfrentados (N/192)
-/diario         Diario de aventura
-/loja           Loja; /loja coringa compra um coringa extra
-/pausa N        Pausa de N dias (ate 90); /pausa fim volta
-/app            Abre a ficha completa no Mini App
-/ajuda          Mostra o grimorio de comandos, em secoes
-80              Registra 80 kg no proximo exercicio pendente
-80 8            Registra 80 kg com RPE 8
-80,5 8          Aceita virgula decimal e salva 80.5 kg
+/ajuda          Lista os comandos
+10              Registra 10 kg em cada lado no exercicio atual
+10 8            Registra 10 kg em cada lado com RPE 8
+10,5 8          Aceita virgula decimal
 ```
 
 O polling registra logs operacionais com horario, nivel, comando e `session_id`.
@@ -263,56 +231,32 @@ mensagens cosmeticas.
 7. Adiciona `rest_interval` por exercicio.
 8. Adiciona `loading_note` quando o exercicio usa barra/equipamento fixo.
 9. Escreve `session.json` com `date`, `session_id` e exercicios.
-10. Envia "⚔ BATALHA INICIADA!" com plano, dia, data/hora de Brasilia e numero
-    de quests, a imagem de encontro com os inimigos e a primeira quest, sem
-    lista.
+10. Envia o card do primeiro exercicio.
 
-O botao "⚔ Iniciar treino" inicia o mesmo fluxo e desaparece enquanto ha treino
-ativo. Se ja existe sessao em andamento, o bot retoma o exercicio pendente.
-Toque em um dos botoes de golpe ("🛡 Leve · RPE ≤7", "⚔ Certeiro · RPE 8",
-"🔥 Crítico · RPE 9" ou "💀 No limite · RPE 10") para registrar a carga total
-indicada e avancar; os valores gravados sao 7, 8, 9 e 10 e nao ha botao sem
-RPE. A confirmacao ("💥 Golpe certeiro! 57 kg · RPE 8" e "✅ Quest completa:
-<inimigo> derrotado! +10 EXP") substitui os botoes da quest concluida. No
-fim, a mensagem "🏆 TREINO CONCLUÍDO · TODAS AS QUESTS VENCIDAS!" traz
-horarios, duracao, uma linha ✅ por quest e o "📊 RELATÓRIO", e o teclado "⚔ Iniciar treino" / "🍖 Ver dieta" reaparece.
-Comando invalido sem sessao ativa tambem devolve esse teclado, o que troca um
-teclado antigo que tenha ficado no celular.
-Use `/ajuda` sem sessao ativa para exibir esse teclado ou `/status` para
-recuperar os botoes da quest atual. Sem carga alvo, informe a primeira
-carga manualmente; entradas numericas continuam disponiveis.
-
-O treino segue o formato de quest: cada exercicio e uma batalha contra um
-inimigo. O grupo muscular principal escolhe uma de 8 familias de 6 inimigos
-base (48 ao todo; por exemplo, peito: Golem de Ferro, Tartaruga Bigorna,
-Cavaleiro Oco...), e cada base tem 4 tiers (comum, Elite no Lv 10, Ancestral
-no Lv 25 e Lendário no Lv 45), 192 inimigos. Um sorteio estavel pela data e
-pelo exercicio define a base e o tier, entre os liberados pelo nivel, com 8%
-de chance de um tier acima: o mesmo o dia todo, outro no dia seguinte. A retomada mostra
-"⚔ Batalha em andamento — quest i/n", o `/status` mostra "⚔ Batalha em
-andamento — i/n quests completas" e o `/desfazer` responde "↩ Turno desfeito:
-NOME".
-
-Cada quest chega como imagem da batalha com o card na legenda (se a imagem
-falhar, o card vem como texto):
+O botao "Iniciar treino" inicia o mesmo fluxo ou retoma o exercicio pendente.
+Cada exercicio e uma mensagem:
 
 ```text
-⚔ QUEST 1/5 · SUPINO RETO
-👹 Derrote o Golem de Ferro!
+Supino inclinado
 
-📜 Objetivo: 3 golpes de 12 repetições
-⚔ Golpe 1 · 54 kg de anilhas (total 65 kg)
-⚔ Golpe 2 · 62 kg de anilhas (total 73 kg)
-🎯 Golpe final · 71 kg de anilhas (total 82 kg)
+1 set  6 kg em cada lado
+2 set  7 kg em cada lado
+3 set  9 kg em cada lado
 
-⏳ Descanso entre golpes: 2 min
-🏋 Barra 2,20 m · 11 kg
-🎯 Depois do golpe final, como foi?
+12 reps
+2 min de descanso
+
+[ 7 ] [ 8 ] [ 9 ] [ 10 ]
 ```
 
-Sem equipamento fixo, cada golpe mostra so a carga; sem alvo, o card pede a
-primeira carga. A carga enviada ao bot e a carga total da serie de topo (o
-golpe final); o RPE se refere a ela.
+O peso e o de anilhas em cada lado da barra, com a barra ja descontada. Nas
+barrinhas de 40 cm, e o de cada ponta. Os botoes sao o RPE da ultima serie:
+gravam a carga alvo, tiram os botoes do card e enviam o proximo exercicio. No
+fim, o bot envia `Treino feito`.
+
+Usou outro peso? Envie o de cada lado e o RPE (`10 8`). O bot soma a barra e
+grava a carga total em `training_logs.weight`. Sem carga alvo, o card pede esse
+registro manual.
 
 `/prever` usa a mesma montagem de treino, em lista de texto, mas nao cria `training_sessions`, nao
 cria `training_logs` e nao escreve `session.json`.
@@ -332,12 +276,11 @@ Registro numerico:
 
 1. O bot carrega `session.json`.
 2. Valida o cache contra o SQLite.
-3. Encontra a proxima quest (exercicio sem carga).
-4. Atualiza `training_logs.weight` e `training_logs.rpe`.
-5. Envia a proxima quest (imagem de batalha com o card na legenda) com as cargas
-   de cada golpe, descanso e barra quando houver.
-6. No ultimo exercicio, envia a conclusao com as quests e o relatorio. Se a sessao era do plano ativo
-   `A` ou `B`, o outro plano passa a ser o ativo.
+3. Encontra o proximo exercicio sem carga.
+4. Soma a barra, dobra o peso do lado e atualiza `training_logs.weight` e
+   `training_logs.rpe`.
+5. Envia o proximo exercicio ou, no ultimo, `Treino feito`. Se a sessao era do
+   plano ativo de `A` a `E`, o plano seguinte passa a ser o ativo.
 
 `/desfazer` encontra o ultimo log preenchido da sessao ativa e limpa `weight` e
 `rpe`.
@@ -346,47 +289,11 @@ Se `session.json` estiver ausente, corrompido ou antigo, o bot tenta reconstruir
 a sessao mais recente ainda incompleta a partir do SQLite. Sessoes completas nao
 sao reabertas.
 
-## Resumo Pos-Treino
+## Resumo Da Sessao
 
-Ao concluir a sessao, o bot envia "🏆 TREINO CONCLUÍDO · TODAS AS QUESTS
-VENCIDAS!" com inicio, fim e duracao, "📜 QUESTS n/n" com uma linha ✅ por
-quest (exercicio, inimigo, carga e golpe) e o "📊 RELATÓRIO": Dano total
-(volume), Esforço médio (RPE medio), Contra a última batalha igual, Ficaram
-mais fortes, Dominados (mesma carga, menos esforço), Firmes no RPE 9, Recuo
-tático (carga menor) e Recordes.
-
-Os numeros vem de `db_ops.get_session_summary(session_id)`, que calcula:
-
-- volume total da sessao;
-- RPE medio geral;
-- comparacao com a sessao anterior compativel;
-- mudancas de carga por exercicio;
-- consolidacoes, quando a mesma carga fica mais facil;
-- cargas mantidas em RPE 9;
-- recordes e sinais relevantes.
-
-A comparacao usa a sessao anterior com a mesma sequencia de exercicios. Isso
-evita comparar planos diferentes como se fossem equivalentes.
-
-## Jogo Estilo JRPG
-
-`limulus/jogo.py` transforma o historico em um personagem: EXP por presenca e
-por exercicio com RPE certo, recordes, semanas cumpridas e missoes semanais;
-nivel e titulo; ouro e loja (coringa extra); sequencia semanal com coringas e
-pausas declaradas; conquistas, incluindo o bestiario (`/bestiario`, 192
-inimigos em 48 especies e 4 tiers); chefes por padrao de movimento com ranks de
-Ferro a Diamante pela razao 1RM estimado / peso corporal (aproximacoes de
-padroes publicos de forca, so para o jogo); atributos FOR, VIG e DIS; classe
-e diario. Tudo e recalculado do historico; so compras, pausas e a mensagem
-fixada ficam nas tabelas do schema 16.
-
-Depois do resumo, o bot envia a tela de vitoria (barra de EXP animada por
-edicoes, confete em level up ou semana completa, imagem em pixel art e, no level
-up, um GIF animado que toca sozinho seguido da fanfarra em audio, que o
-Telegram nao toca sozinho) e atualiza o HUD fixado no topo do chat. `/app` abre o Mini
-App no GitHub Pages com o estado no fragmento `#d=` da URL. Falha no jogo so
-gera log e nunca interrompe o treino. Detalhes em
-[`docs/bot-telegram.md`](docs/bot-telegram.md).
+O bot nao envia relatorio ao concluir. `db_ops.get_session_summary(session_id)`
+continua disponivel com volume, RPE medio, comparacao com a sessao anterior de
+mesma sequencia de exercicios, mudancas de carga e recordes.
 
 ## Progressao De Carga
 
@@ -510,25 +417,25 @@ nas costas`, `Zercher squat`, `Rosca martelo (barra H)`, `Supino fechado (barra)
 `ods_ops.get_rest_interval(exercise_name)` define descanso sugerido:
 
 ```text
-Agachamento com barra nas costas         3 min
-Supino reto back-off                     3 min
+Agachamento com barra nas costas         2 min
+Supino reto back-off                     2 min
 Agachamento Zercher                      2 min
 Supino reto (barra)                      2 min
 Levantamento Terra Romeno                2 min
-Supino inclinado (barra)                 90 s
-Remada curvada (barra)                   90 s
-Desenvolvimento (barra em pé)            90 s
-Remada curvada alta no peito (barra)     90 s
-Agachamento sumô com barra à frente      90 s
-Tríceps testa                            60 s
-Rosca inversa (barra)                    60 s
-Rosca de punho atrás das costas (barra)  60 s
-Pullover (barra)                         60 s
-Elevação lateral                         60 s
-Rosca direta                             60 s
-Remada apoiada no banco (barras 40 cm)   90 s
-Crucifixo invertido apoiado (barras 40 cm) 60 s
-Rosca martelo (barra H)                  60 s
+Supino inclinado (barra)                 2 min
+Remada curvada (barra)                   2 min
+Desenvolvimento (barra em pé)            2 min
+Remada curvada alta no peito (barra)     2 min
+Agachamento sumô com barra à frente      2 min
+Tríceps testa                            1 min
+Rosca inversa (barra)                    1 min
+Rosca de punho atrás das costas (barra)  1 min
+Pullover (barra)                         1 min
+Elevação lateral                         1 min
+Rosca direta                             1 min
+Remada apoiada no banco (barras 40 cm)   2 min
+Crucifixo invertido apoiado (barras 40 cm) 1 min
+Rosca martelo (barra H)                  1 min
 Padrao para demais exercicios            2 min
 ```
 
@@ -552,8 +459,8 @@ Mapeamento atual:
   invertido apoiado (2 kg por mao), todos com carga registrada por mao;
 - barra reta de 2,20 m e 11 kg: rosca inversa.
 
-A observacao aparece no exercicio atual/proximo e no `/status`; nao aparece na
-lista simples de `/exercicios`.
+A observacao aparece so no `/treinob`. Os cards mostram o peso de cada lado, por
+`ods_ops.weight_per_side()`.
 
 ## Banco De Dados
 
@@ -645,7 +552,7 @@ Resumo das versoes:
 13  Adiciona started_at/completed_at em training_sessions e cria training_buttons
 14  Renomeia o plano A antigo para Forca e cria os planos A e B de hipertrofia
 15  Cria os planos C, D e E e refaz A a E (segunda a sexta, Zercher)
-16  Cria jogo_estado, jogo_compras e jogo_pausas (jogo estilo JRPG)
+16  Cria jogo_estado, jogo_compras e jogo_pausas (jogo removido; sem uso)
 ```
 
 Mudancas de catalogo que precisam valer para bancos novos devem atualizar
@@ -693,9 +600,7 @@ Secoes principais:
 - filtros rapidos;
 - relatorio semanal;
 - peso corporal, cintura, IMC e cintura/altura;
-- dieta atual, macros, metas e micronutrientes;
-- ficha do personagem do jogo (nivel, EXP, atributos, chefes, missoes e
-  conquistas), omitida se o calculo do jogo falhar.
+- dieta atual, macros, metas e micronutrientes.
 
 Indicadores corporais:
 
@@ -862,9 +767,6 @@ tests/backup_export_test.py      Backup, exportacao e restauracao
 tests/telegram_falhas_test.py    Rede, token e espera gradual do polling
 tests/video_ops_test.py          ffmpeg, formatos, limpeza e comandos
 tests/e2e_training_flow_test.py  Fluxo local completo de treino
-tests/jogo_test.py               Regras do jogo e fluxo do bot com o jogo
-tests/jogo_visual_test.py        Telas PNG, fonte bitmap e sprites
-tests/app_test.py                Mini App e JSON do fragmento
 ```
 
 Comando completo:
@@ -877,9 +779,6 @@ python tests/backup_export_test.py
 python tests/telegram_falhas_test.py
 python tests/video_ops_test.py
 python tests/e2e_training_flow_test.py
-python tests/jogo_test.py
-python tests/jogo_visual_test.py
-python tests/app_test.py
 ```
 
 Para mudancas pequenas, rode no minimo o teste mais proximo da area alterada e
@@ -931,6 +830,8 @@ ods_ops.suggest_next_weight(previous_weight, previous_rpe=None)
 ods_ops.get_initial_target_weight(exercise_name)
 ods_ops.get_display_name(exercise_name)
 ods_ops.get_rest_interval(exercise_name)
+ods_ops.weight_per_side(exercise_name, weight)
+ods_ops.weight_from_side(exercise_name, side)
 ods_ops.format_loading_note(exercise_name, target_weight)
 ods_ops.write_session(exercises, session_id)
 ods_ops.recover_active_session()

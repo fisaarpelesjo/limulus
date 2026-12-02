@@ -52,10 +52,9 @@ A migracao 14 renomeia o plano antigo `A` (11 exercicios, foco em forca) para
 `Forca`, que fica inativo, e cria os planos `A` e `B` de hipertrofia e
 emagrecimento, deixando `A` ativo. Nao cria tabelas nem colunas.
 
-A migracao 16 cria as tabelas do jogo estilo JRPG (`jogo_estado`,
-`jogo_compras` e `jogo_pausas`). EXP, nivel, conquistas e chefes continuam
-derivados do historico; essas tabelas guardam so o que nao da para derivar.
-A exportacao JSON inclui as tres.
+A migracao 16 criou `jogo_estado`, `jogo_compras` e `jogo_pausas` para o jogo
+JRPG, removido em 2026-12-02. As tabelas ficam sem uso, para nao apagar dados, e
+continuam na exportacao JSON.
 
 O launcher local usa a API de backup do SQLite, sem copiar o arquivo enquanto
 uma transacao pode estar incompleta:
@@ -264,21 +263,6 @@ recente.
 calcular o IMC e com a cintura mais recente para calcular a relacao
 cintura/altura. Esses valores sao indicadores derivados e nao diagnosticos.
 
-### Jogo
-
-O jogo (`limulus/jogo.py`) calcula EXP, nivel, ouro, sequencia, missoes,
-conquistas, chefes e atributos a partir de `training_sessions` e
-`training_logs`; mudar uma regra recalcula o historico sem migracao. Desde o
-schema 16, so o que nao da para derivar fica em tabelas proprias:
-
-- `jogo_estado`: chave/valor simples (`chave` TEXT PRIMARY KEY, `valor`
-  TEXT), por exemplo `hud_mensagem`, o id da mensagem fixada do HUD;
-- `jogo_compras`: compras na loja (`id`, `item`, `ouro` maior ou igual a
-  zero, `criado_em`); o ouro disponivel e o ganho menos a soma das compras;
-- `jogo_pausas`: pausas declaradas por `/pausa` (`id`, `inicio`, `fim`
-  opcional, `motivo` opcional); semanas em pausa nao gastam coringa nem
-  quebram a sequencia.
-
 ## Catalogo Atual
 
 Planos do schema 15, divisao de segunda a sexta com cerca de 32-37 min por
@@ -361,7 +345,7 @@ atualizar quando o usuario envia carga. Ele tambem guarda `target_weight`, que
 e a carga alvo calculada para a sessao atual, e `rest_interval`, que e o
 descanso sugerido entre series. Quando o exercicio usa equipamento de peso fixo,
 tambem pode guardar `loading_note`, uma observacao de montagem da carga; o card
-da quest mostra a montagem por golpe e a barra a partir de `LOAD_EQUIPMENT`.
+mostra o peso de cada lado da barra a partir de `LOAD_EQUIPMENT`.
 
 O SQLite tambem permite recuperar esse contexto. A consulta procura a sessao
 mais recente que possui logs e pelo menos um `weight IS NULL`, preserva a ordem
@@ -461,12 +445,8 @@ anilhas como `target_weight - 11`. Exemplo: `target_weight = 18` gera
 
 O descanso sugerido fica em `session.json`, nao em uma tabela SQLite. Ele e
 derivado do nome do exercicio por `ods_ops.get_rest_interval()` durante a geracao
-da sessao. Agachamento com barra nas costas e supino reto back-off usam 3 min;
-Agachamento Zercher, supino reto e Terra Romeno, 2 min; supino inclinado,
-remada curvada, desenvolvimento, remada curvada alta no peito e agachamento
-sumô, 90 s; triceps
-testa, rosca inversa, rosca de punho, pullover, elevacao lateral, rosca direta
-e rosca martelo, 60 s. Os demais usam 2 min.
+da sessao. Triceps testa, roscas, pullover, elevacao
+lateral e crucifixo invertido apoiado usam 1 min. Os demais usam 2 min.
 
 ## Progresso
 
